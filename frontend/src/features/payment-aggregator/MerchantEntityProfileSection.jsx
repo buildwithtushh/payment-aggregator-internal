@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
 import {
   Grid,
-  RadioGroup,
-  FormControlLabel,
-  Radio,
   Box,
-  Alert,
   Button,
   TextField,
+  Tooltip,
+  IconButton,
   alpha,
 } from '@mui/material';
-import { AccountBalanceRounded, Add as AddIcon } from '@mui/icons-material';
+import {
+  AccountBalanceRounded,
+  Add as AddIcon,
+  InfoOutlined,
+} from '@mui/icons-material';
 import DialogWithHeader from '&src/components/Dialog/DialogWithHeader';
-import { FormField, NumberField, TextAreaField } from '&src/components/form/FormFields';
+import { FormField, NumberField } from '&src/components/form/FormFields';
 import AutocompleteDropdown from '&src/components/AutocompleteDropdown';
 import TextFieldLabel from '&src/components/Label';
 import useStatusWiseAlert from '&src/components/feedback/ToastNotifications/useStatusWiseAlert';
@@ -20,11 +22,41 @@ import { BUSINESS_CATEGORIES, ENTITY_BUSINESS_CATEGORIES } from '&src/constants/
 import { FormSectionHeader } from '&src/features/payment-aggregator/FormSectionHeader';
 
 /**
+ * Compact label row with optional hover info icon tooltip.
+ */
+const LabelWithInfo = ({ label, required, info, action }) => (
+  <Box
+    sx={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      height: 22,
+      mb: 0.5,
+      gap: 0.5,
+    }}
+  >
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, minWidth: 0 }}>
+      <TextFieldLabel label={label} required={required} />
+      {info && (
+        <Tooltip title={info} arrow placement="top">
+          <IconButton size="small" sx={{ p: 0.2, color: '#176FC1' }} tabIndex={-1}>
+            <InfoOutlined sx={{ fontSize: 15 }} />
+          </IconButton>
+        </Tooltip>
+      )}
+    </Box>
+    {action}
+  </Box>
+);
+
+/**
  * Section 1: Customer & Entity Profile
+ * Compact 2-row x 3-column balanced full-screen layout.
  */
 export const MerchantEntityProfileSection = ({
   formik,
   disabled,
+  hideHeader = false,
 }) => {
   const { values, errors, touched, handleChange, handleBlur, setFieldValue, setFieldTouched } = formik;
   const { successNotification, errorNotification } = useStatusWiseAlert();
@@ -57,81 +89,130 @@ export const MerchantEntityProfileSection = ({
     successNotification(`Added and selected category "${trimmed}".`);
   };
 
+  const handleCustomerTypeChange = (nextType) => {
+    if (disabled || values?.userType === nextType) return;
+    setFieldValue('userType', nextType);
+    if (nextType === 'new') {
+      setFieldValue('accountNo', '');
+      setFieldValue('averageBalance', '');
+      setFieldValue('accountBalanceToday', '');
+      setFieldTouched('accountNo', false, false);
+      setFieldTouched('averageBalance', false, false);
+      setFieldTouched('accountBalanceToday', false, false);
+    }
+  };
+
+  const isNewCustomer = values?.userType === 'new';
+  const customerTypeTooltip = isNewCustomer
+    ? 'New Merchant Onboarding: Account number is optional. Projections and merchant details can be submitted directly. A Central Bank of India current account will be opened/linked during final sanctioning.'
+    : 'Existing Bank Customer: Account number is mandatory to verify relationship, customer profile, and historical banking balances with Central Bank of India.';
+
   return (
     <>
-      <FormSectionHeader
-        icon={<AccountBalanceRounded sx={{ fontSize: 18 }} />}
-        title="1. Customer & Entity Profile"
-        subtitle="Customer onboarding category, institution name, Central Bank of India account details, and address."
-      />
+      {!hideHeader && (
+        <FormSectionHeader
+          icon={<AccountBalanceRounded sx={{ fontSize: 18 }} />}
+          title="1. Customer & Entity Profile"
+          subtitle="Customer onboarding type, institution name, account number, category, and operating address."
+        />
+      )}
 
-      {/* User Type Radio Group */}
-      <Grid item xs={12}>
-        <RadioGroup
-          row
-          name="userType"
-          value={values?.userType || 'existing'}
-          onChange={(e) => {
-            handleChange(e);
-            if (e.target.value === 'new') {
-              setFieldValue('accountNo', '');
-              setFieldValue('averageBalance', '');
-              setFieldValue('accountBalanceToday', '');
-              setFieldTouched('accountNo', false, false);
-              setFieldTouched('averageBalance', false, false);
-              setFieldTouched('accountBalanceToday', false, false);
-            }
+      {/* ── Row 1: Customer Type (Segmented Control) | Customer Name | Account Number ── */}
+      <Grid item xs={12} md={4}>
+        <LabelWithInfo
+          label="Customer Type"
+          required
+          info={customerTypeTooltip}
+        />
+        <Box
+          role="group"
+          aria-label="Customer type selection"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+            p: '3px',
+            height: 40,
+            borderRadius: '8px',
+            bgcolor: '#f1f5f9',
+            border: '1px solid #cbd5e1',
+            boxSizing: 'border-box',
+            opacity: disabled ? 0.65 : 1,
           }}
         >
-          <FormControlLabel value="existing" control={<Radio />} label="Existing Customer" disabled={disabled} />
-          <FormControlLabel value="new" control={<Radio />} label="New Customer" disabled={disabled} />
-        </RadioGroup>
-
-        {/* Guidance Alert */}
-        <Box sx={{ mt: 1 }}>
-          {values?.userType === 'new' ? (
-            <Alert
-              severity="info"
-              sx={{
-                borderRadius: '8px',
-                fontSize: '0.82rem',
-                py: 0.5,
-                px: 1.5,
-                bgcolor: '#f0fdf4',
-                color: '#166534',
-                border: '1px solid #bbf7d0',
-                '& .MuiAlert-icon': { color: '#16a34a' },
-              }}
-            >
-              <strong>New Merchant Onboarding:</strong> Account number is optional. Projections and merchant details can be submitted directly. A Central Bank of India current account will be opened/linked during final sanctioning.
-            </Alert>
-          ) : (
-            <Alert
-              severity="info"
-              sx={{
-                borderRadius: '8px',
-                fontSize: '0.82rem',
-                py: 0.5,
-                px: 1.5,
-                bgcolor: '#eff6ff',
-                color: '#1e40af',
-                border: '1px solid #bfdbfe',
-                '& .MuiAlert-icon': { color: '#2563eb' },
-              }}
-            >
-              <strong>Existing Bank Customer:</strong> Account number is mandatory to verify relationship, customer profile, and historical banking balances with Central Bank of India.
-            </Alert>
-          )}
+          <Button
+            type="button"
+            fullWidth
+            disabled={disabled}
+            disableRipple={false}
+            onClick={() => handleCustomerTypeChange('existing')}
+            sx={{
+              flex: 1,
+              height: '32px !important',
+              minHeight: '32px !important',
+              borderRadius: '6px !important',
+              textTransform: 'none',
+              fontWeight: 700,
+              fontSize: '0.8rem',
+              whiteSpace: 'nowrap',
+              border: 'none !important',
+              bgcolor: !isNewCustomer ? '#0E4F8D !important' : 'transparent !important',
+              background: !isNewCustomer ? 'linear-gradient(135deg, #0E4F8D 0%, #176FC1 100%) !important' : 'transparent !important',
+              color: !isNewCustomer ? '#ffffff !important' : '#475569 !important',
+              boxShadow: !isNewCustomer ? '0 2px 6px rgba(14, 79, 141, 0.28) !important' : 'none !important',
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                bgcolor: !isNewCustomer ? '#0E4F8D !important' : 'rgba(255, 255, 255, 0.7) !important',
+                color: !isNewCustomer ? '#ffffff !important' : '#0E4F8D !important',
+              },
+            }}
+          >
+            Existing Customer
+          </Button>
+          <Button
+            type="button"
+            fullWidth
+            disabled={disabled}
+            disableRipple={false}
+            onClick={() => handleCustomerTypeChange('new')}
+            sx={{
+              flex: 1,
+              height: '32px !important',
+              minHeight: '32px !important',
+              borderRadius: '6px !important',
+              textTransform: 'none',
+              fontWeight: 700,
+              fontSize: '0.8rem',
+              whiteSpace: 'nowrap',
+              border: 'none !important',
+              bgcolor: isNewCustomer ? '#0E4F8D !important' : 'transparent !important',
+              background: isNewCustomer ? 'linear-gradient(135deg, #0E4F8D 0%, #176FC1 100%) !important' : 'transparent !important',
+              color: isNewCustomer ? '#ffffff !important' : '#475569 !important',
+              boxShadow: isNewCustomer ? '0 2px 6px rgba(14, 79, 141, 0.28) !important' : 'none !important',
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                bgcolor: isNewCustomer ? '#0E4F8D !important' : 'rgba(255, 255, 255, 0.7) !important',
+                color: isNewCustomer ? '#ffffff !important' : '#0E4F8D !important',
+              },
+            }}
+          >
+            New Customer
+          </Button>
         </Box>
       </Grid>
 
-      {/* Customer Name */}
-      <Grid item xs={12} sm={6}>
+      <Grid item xs={12} sm={6} md={4}>
+        <LabelWithInfo
+          label="Customer / Institution Name"
+          required
+          info="Legal name of the merchant, institution, or organization applying for payment aggregation."
+        />
         <FormField
+          label=""
           required
           disabled={disabled}
           name="customerName"
-          label="Name of the customer / Institution"
+          placeholder="Enter Customer / Institution Name"
           value={values?.customerName || ''}
           onChange={handleChange}
           onBlur={handleBlur}
@@ -139,13 +220,18 @@ export const MerchantEntityProfileSection = ({
         />
       </Grid>
 
-      {/* Account No */}
-      <Grid item xs={12} sm={6}>
+      <Grid item xs={12} sm={6} md={4}>
+        <LabelWithInfo
+          label={isNewCustomer ? 'Account Number (Optional)' : 'Account Number'}
+          required={!isNewCustomer}
+          info={customerTypeTooltip}
+        />
         <NumberField
-          required={values?.userType !== 'new'}
+          label=""
+          required={!isNewCustomer}
           disabled={disabled}
           name="accountNo"
-          label={values?.userType === 'new' ? 'Account Number (Optional)' : 'Account Number'}
+          placeholder={isNewCustomer ? 'Optional for new customer' : 'Enter Account Number'}
           value={values?.accountNo || ''}
           onChange={handleChange}
           onBlur={handleBlur}
@@ -154,34 +240,41 @@ export const MerchantEntityProfileSection = ({
         />
       </Grid>
 
-      {/* Category */}
-      <Grid item xs={12} sm={6}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-          <TextFieldLabel label="Category" required />
-          {!disabled && (
-            <Button
-              size="small"
-              variant="outlined"
-              color="primary"
-              startIcon={<AddIcon sx={{ fontSize: 13 }} />}
-              onClick={() => setAddCatModalOpen(true)}
-              sx={{
-                textTransform: 'none',
-                fontWeight: 700,
-                fontSize: '0.74rem',
-                py: 0.2,
-                px: 1,
-                borderRadius: '6px',
-                borderColor: '#176FC1',
-                color: '#176FC1',
-                whiteSpace: 'nowrap',
-                '&:hover': { bgcolor: alpha('#176FC1', 0.08) },
-              }}
-            >
-              Add Category
-            </Button>
-          )}
-        </Box>
+      {/* ── Row 2: Category | Business Category | Operating Address (single-line, same height) ── */}
+      <Grid item xs={12} sm={6} md={4}>
+        <LabelWithInfo
+          label="Category"
+          required
+          info="Select the merchant sector/category or add a custom category if not listed."
+          action={
+            !disabled && (
+              <Button
+                size="small"
+                variant="outlined"
+                color="primary"
+                startIcon={<AddIcon sx={{ fontSize: '12px !important' }} />}
+                onClick={() => setAddCatModalOpen(true)}
+                sx={{
+                  textTransform: 'none',
+                  fontWeight: 700,
+                  fontSize: '0.68rem',
+                  minHeight: '20px !important',
+                  height: '20px',
+                  py: 0,
+                  px: 0.75,
+                  borderRadius: '5px',
+                  borderColor: '#176FC1',
+                  color: '#176FC1',
+                  whiteSpace: 'nowrap',
+                  lineHeight: 1,
+                  '&:hover': { bgcolor: alpha('#176FC1', 0.08) },
+                }}
+              >
+                Add
+              </Button>
+            )
+          }
+        />
         <AutocompleteDropdown
           label=""
           name="category"
@@ -200,11 +293,15 @@ export const MerchantEntityProfileSection = ({
         />
       </Grid>
 
-      {/* Business Category */}
-      <Grid item xs={12} sm={6}>
-        <AutocompleteDropdown
-          name="businessCategory"
+      <Grid item xs={12} sm={6} md={4}>
+        <LabelWithInfo
           label="Business Category"
+          required
+          info="Entity classification such as Education, Government, Private, Trust, or Healthcare."
+        />
+        <AutocompleteDropdown
+          label=""
+          name="businessCategory"
           disabled={disabled}
           options={ENTITY_BUSINESS_CATEGORIES}
           value={values?.businessCategory || ''}
@@ -216,15 +313,18 @@ export const MerchantEntityProfileSection = ({
         />
       </Grid>
 
-      {/* Address */}
-      <Grid item xs={12}>
-        <TextAreaField
+      <Grid item xs={12} sm={12} md={4}>
+        <LabelWithInfo
+          label="Operating Address"
+          required
+          info="Registered or primary operating address of the merchant/institution."
+        />
+        <FormField
+          label=""
           required
           disabled={disabled}
           name="address"
-          label="Operating Address"
-          multiline
-          rows={2}
+          placeholder="Enter Operating Address"
           value={values?.address || ''}
           onChange={handleChange}
           onBlur={handleBlur}

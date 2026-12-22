@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef } from "react";
 import {
   Box,
   Button,
+  Chip,
   Paper,
   Stack,
   Table,
@@ -16,6 +17,7 @@ import {
   Download,
   FullscreenExitRounded,
   FullscreenRounded,
+  InfoOutlined,
   UnfoldLess,
   UnfoldMore
 } from "@mui/icons-material";
@@ -26,7 +28,7 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 
 import DialogWithHeader from "&src/components/Dialog/DialogWithHeader";
-import { formatNumber, PERCENTAGE } from "&src/utils";
+import { formatNumber, hasAggregatorSubmittedQuote, PERCENTAGE } from "&src/utils";
 import { PROJECTION_CAL_DETAILS } from "&src/constants/PaymentAggregratorConstant";
 import { calculateTotals, getChannelOrder, calculateQuoteRow, getProjectionsForCustomer, isZeroProjectionChannel } from "&src/utils/calculation";
 import useStatusWiseAlert from "&src/components/feedback/ToastNotifications/useStatusWiseAlert";
@@ -45,30 +47,29 @@ const CostBenefitAnalysisView = ({
 
   const activeAggs = useMemo(() => {
     if (!filteredAggregators || !filteredAggregators.length) return [];
-    return [...filteredAggregators].sort((a, b) => {
-      const shareA = Number(
-        (allProjections[a.aggregatorId] || []).reduce((s, r) => s + (Number(r.vendorShare) || 0), 0) ||
-        a.totalVendorShare || 0
-      );
-      const shareB = Number(
-        (allProjections[b.aggregatorId] || []).reduce((s, r) => s + (Number(r.vendorShare) || 0), 0) ||
-        b.totalVendorShare || 0
-      );
-      const rateA = Number(a.sumOfRate || 0);
-      const rateB = Number(b.sumOfRate || 0);
-
-      const hasA = shareA > 0 || (a.status === "submitted" && rateA > 0);
-      const hasB = shareB > 0 || (b.status === "submitted" && rateB > 0);
-
-      if (hasA && hasB) {
+    return [...filteredAggregators]
+      .filter((agg) =>
+        hasAggregatorSubmittedQuote(agg, allProjections[agg.aggregatorId] || [])
+      )
+      .sort((a, b) => {
+        const shareA = Number(
+          (allProjections[a.aggregatorId] || []).reduce((s, r) => s + (Number(r.vendorShare) || 0), 0) ||
+          a.totalVendorShare || 0
+        );
+        const shareB = Number(
+          (allProjections[b.aggregatorId] || []).reduce((s, r) => s + (Number(r.vendorShare) || 0), 0) ||
+          b.totalVendorShare || 0
+        );
         if (shareA !== shareB) return shareA - shareB;
         return (a.aggregatorId || 0) - (b.aggregatorId || 0);
-      }
-      if (hasA && !hasB) return -1;
-      if (!hasA && hasB) return 1;
+      });
+  }, [filteredAggregators, allProjections]);
 
-      return (a.aggregatorId || 0) - (b.aggregatorId || 0);
-    });
+  const notSubmittedAggs = useMemo(() => {
+    if (!filteredAggregators || !filteredAggregators.length) return [];
+    return filteredAggregators.filter(
+      (agg) => !hasAggregatorSubmittedQuote(agg, allProjections[agg.aggregatorId] || [])
+    );
   }, [filteredAggregators, allProjections]);
 
   const baseRows = useMemo(() => {
@@ -310,16 +311,15 @@ const CostBenefitAnalysisView = ({
 
   const sortedActiveAggs = useMemo(() => {
     return [...activeAggs]
-      .filter((a) => {
-        const share = Number(aggregatorTotals[a.aggregatorId]?.totalVendorShare || a.totalVendorShare || 0);
-        return share > 0 || (a.status === "submitted" && Number(a.sumOfRate) > 0);
-      })
+      .filter((a) =>
+        hasAggregatorSubmittedQuote(a, allProjections[a.aggregatorId] || [])
+      )
       .sort((a, b) => {
         const shareA = aggregatorTotals[a.aggregatorId]?.totalVendorShare || a.totalVendorShare || 0;
         const shareB = aggregatorTotals[b.aggregatorId]?.totalVendorShare || b.totalVendorShare || 0;
         return shareA - shareB;
       });
-  }, [activeAggs, aggregatorTotals]);
+  }, [activeAggs, aggregatorTotals, allProjections]);
 
   const isAccepted = Boolean(
     customerDetails?.isFinalApproved ||
@@ -787,23 +787,84 @@ const CostBenefitAnalysisView = ({
     return (
       <Box
         display="flex"
+        flexDirection="column"
         justifyContent="center"
         alignItems="center"
+        gap={1.5}
         p={4}
         border="1px dashed #cbd5e1"
         borderRadius="8px"
         bgcolor="#f8fafc"
         m={2}
       >
-        <Typography variant="body2" color="text.secondary">
-          No quotation projections loaded yet.
+        <Typography variant="body2" fontWeight={700} color="#0f172a">
+          No payment aggregators have submitted a quote yet for side-by-side comparison.
         </Typography>
+        {notSubmittedAggs.length > 0 && (
+          <Box display="flex" flexWrap="wrap" justifyContent="center" gap={1} mt={0.5}>
+            {notSubmittedAggs.map((agg) => (
+              <Chip
+                key={agg.aggregatorId}
+                size="small"
+                icon={<InfoOutlined sx={{ fontSize: "14px !important", color: "#b45309 !important" }} />}
+                label={`${agg.aggregatorName}: Not Submitted Quote`}
+                sx={{
+                  bgcolor: "#fffbeb",
+                  color: "#b45309",
+                  border: "1px solid #fde68a",
+                  fontWeight: 700,
+                  fontSize: "11px"
+                }}
+              />
+            ))}
+          </Box>
+        )}
       </Box>
     );
   }
 
   return (
     <>
+      {/* Notice for aggregators excluded from side-by-side view due to unsubmitted quotes */}
+      {notSubmittedAggs.length > 0 && (
+        <Box
+          display="flex"
+          alignItems="center"
+          flexWrap="wrap"
+          gap={1}
+          sx={{
+            mb: 1.5,
+            px: 1.5,
+            py: 1,
+            bgcolor: "#fffbeb",
+            border: "1px solid #fde68a",
+            borderRadius: "6px"
+          }}
+        >
+          <InfoOutlined sx={{ fontSize: 16, color: "#b45309", flexShrink: 0 }} />
+          <Typography variant="caption" sx={{ color: "#92400e", fontWeight: 700, fontSize: "11.5px" }}>
+            Hidden from side-by-side comparison (Not Submitted Quote):
+          </Typography>
+          <Box display="flex" flexWrap="wrap" gap={0.8}>
+            {notSubmittedAggs.map((agg) => (
+              <Chip
+                key={agg.aggregatorId}
+                size="small"
+                label={`${agg.aggregatorName} — Not Submitted Quote`}
+                sx={{
+                  height: 22,
+                  bgcolor: "#ffffff",
+                  color: "#b45309",
+                  border: "1px solid #fcd34d",
+                  fontWeight: 700,
+                  fontSize: "10.5px"
+                }}
+              />
+            ))}
+          </Box>
+        </Box>
+      )}
+
       {/* Action Bar (Expand/Collapse Columns & Downloader Actions) */}
       <Box
         display="flex"
@@ -990,10 +1051,9 @@ const CostBenefitAnalysisView = ({
                     ? "#b91c1c"
                     : "#0B3D6D";
 
-                  const hasSubmittedQuote = Boolean(
-                    (aggregatorTotals[agg.aggregatorId]?.totalVendorShare > 0) ||
-                    (Number(agg.totalVendorShare) > 0) ||
-                    (Number(agg.sumOfRate) > 0)
+                  const hasSubmittedQuote = hasAggregatorSubmittedQuote(
+                    agg,
+                    allProjections[agg.aggregatorId] || []
                   );
                   const rankIdx = hasSubmittedQuote
                     ? sortedActiveAggs.findIndex(
@@ -1003,7 +1063,7 @@ const CostBenefitAnalysisView = ({
                   const rankLabel =
                     rankIdx > 0
                       ? `L${rankIdx}${rankIdx === 1 ? " - Lowest" : ""}`
-                      : "Pending Quote";
+                      : "Not Submitted Quote";
 
                   return (
                     <TableCell

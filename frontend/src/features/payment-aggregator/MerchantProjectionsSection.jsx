@@ -4,11 +4,14 @@ import {
   Box,
   Button,
   TextField,
+  Tooltip,
+  IconButton,
   alpha,
 } from '@mui/material';
 import {
   AssessmentRounded,
   Add as AddIcon,
+  InfoOutlined,
 } from '@mui/icons-material';
 import DialogWithHeader from '&src/components/Dialog/DialogWithHeader';
 import { NumberField } from '&src/components/form/FormFields';
@@ -16,6 +19,31 @@ import AutocompleteDropdown from '&src/components/AutocompleteDropdown';
 import TextFieldLabel from '&src/components/Label';
 import useStatusWiseAlert from '&src/components/feedback/ToastNotifications/useStatusWiseAlert';
 import { FormSectionHeader } from '&src/features/payment-aggregator/FormSectionHeader';
+
+const LabelWithInfo = ({ label, required, info, action }) => (
+  <Box
+    sx={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      height: 22,
+      mb: 0.5,
+      gap: 0.5,
+    }}
+  >
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, minWidth: 0 }}>
+      <TextFieldLabel label={label} required={required} />
+      {info && (
+        <Tooltip title={info} arrow placement="top">
+          <IconButton size="small" sx={{ p: 0.2, color: '#176FC1' }} tabIndex={-1}>
+            <InfoOutlined sx={{ fontSize: 15 }} />
+          </IconButton>
+        </Tooltip>
+      )}
+    </Box>
+    {action}
+  </Box>
+);
 
 /**
  * Section 4: Commercial Projections & Banking Business
@@ -25,6 +53,7 @@ export const MerchantProjectionsSection = ({
   disabled,
   projectionOptions,
   setProjectionOptions,
+  hideHeader = false,
 }) => {
   const { values, errors, touched, handleChange, handleBlur, setFieldValue, setFieldTouched } = formik;
   const { successNotification, errorNotification } = useStatusWiseAlert();
@@ -53,42 +82,53 @@ export const MerchantProjectionsSection = ({
     successNotification(`Added and selected "${channelName}" in payment modes.`);
   };
 
+  const isNewCustomer = values?.userType === 'new';
+
   return (
     <>
-      <FormSectionHeader
-        icon={<AssessmentRounded sx={{ fontSize: 18 }} />}
-        title="4. Commercial Projections & Banking Business"
-        subtitle="Channel breakdown, expected transaction volumes, ticket sizes, and deposit relationship."
-      />
+      {!hideHeader && (
+        <FormSectionHeader
+          icon={<AssessmentRounded sx={{ fontSize: 18 }} />}
+          title="3. Commercial Projections & Banking Business"
+          subtitle="Channel breakdown, expected transaction volumes, ticket sizes, and deposit relationship."
+        />
+      )}
 
-      {/* Payment Modes - Full Length */}
+      {/* Payment Modes - Full Width */}
       <Grid item xs={12}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-          <TextFieldLabel label="Payment Modes" required />
-          {!disabled && (
-            <Button
-              size="small"
-              variant="outlined"
-              color="primary"
-              startIcon={<AddIcon sx={{ fontSize: 13 }} />}
-              onClick={() => setAddProjModalOpen(true)}
-              sx={{
-                textTransform: 'none',
-                fontWeight: 700,
-                fontSize: '0.74rem',
-                py: 0.2,
-                px: 1,
-                borderRadius: '6px',
-                borderColor: '#176FC1',
-                color: '#176FC1',
-                whiteSpace: 'nowrap',
-                '&:hover': { bgcolor: alpha('#176FC1', 0.08) },
-              }}
-            >
-              Add Payment Mode
-            </Button>
-          )}
-        </Box>
+        <LabelWithInfo
+          label="Payment Modes"
+          required
+          info="Select all payment channels required by the merchant (e.g. UPI, Internet banking, Credit/Debit cards)."
+          action={
+            !disabled && (
+              <Button
+                size="small"
+                variant="outlined"
+                color="primary"
+                startIcon={<AddIcon sx={{ fontSize: '12px !important' }} />}
+                onClick={() => setAddProjModalOpen(true)}
+                sx={{
+                  textTransform: 'none',
+                  fontWeight: 700,
+                  fontSize: '0.68rem',
+                  minHeight: '20px !important',
+                  height: '20px',
+                  py: 0,
+                  px: 0.75,
+                  borderRadius: '5px',
+                  borderColor: '#176FC1',
+                  color: '#176FC1',
+                  whiteSpace: 'nowrap',
+                  lineHeight: 1,
+                  '&:hover': { bgcolor: alpha('#176FC1', 0.08) },
+                }}
+              >
+                Add Mode
+              </Button>
+            )
+          }
+        />
         <AutocompleteDropdown
           label=""
           disabled={disabled}
@@ -112,13 +152,19 @@ export const MerchantProjectionsSection = ({
         />
       </Grid>
 
-      {/* Expected No. of Transactions (Yearly) */}
-      <Grid item xs={12} sm={6}>
+      {/* 4 Numeric Projection Fields in ONE row on desktop */}
+      <Grid item xs={12} sm={6} md={3}>
+        <LabelWithInfo
+          label="Expected Txns (Yearly)"
+          required
+          info="Projected total number of online payment transactions per year (minimum 100)."
+        />
         <NumberField
+          label=""
           required
           disabled={disabled}
           name="avgTransactionYearly"
-          label="Expected No. of Transactions (Yearly)"
+          placeholder="e.g. 10000"
           type="number"
           value={values?.avgTransactionYearly || ''}
           onChange={handleChange}
@@ -128,13 +174,18 @@ export const MerchantProjectionsSection = ({
         />
       </Grid>
 
-      {/* Average Ticket Size */}
-      <Grid item xs={12} sm={6}>
+      <Grid item xs={12} sm={6} md={3}>
+        <LabelWithInfo
+          label="Average Ticket Size (₹)"
+          required
+          info="Expected average value per transaction in INR (minimum ₹500)."
+        />
         <NumberField
+          label=""
           required
           disabled={disabled}
           name="avgTransactionSize"
-          label="Average Ticket Size"
+          placeholder="e.g. 2500"
           type="number"
           value={values?.avgTransactionSize || ''}
           onChange={handleChange}
@@ -144,13 +195,22 @@ export const MerchantProjectionsSection = ({
         />
       </Grid>
 
-      {/* Average Balance (Last 6 Months) */}
-      <Grid item xs={12} sm={6}>
+      <Grid item xs={12} sm={6} md={3}>
+        <LabelWithInfo
+          label={isNewCustomer ? 'Avg Balance (6 Mo.)' : 'Avg Balance (Last 6 Mo.)'}
+          required={!isNewCustomer}
+          info={
+            isNewCustomer
+              ? 'Optional for new merchants without an existing Central Bank of India account.'
+              : 'Average account balance maintained over the last 6 months (minimum ₹1,000).'
+          }
+        />
         <NumberField
-          required={values?.userType !== 'new'}
+          label=""
+          required={!isNewCustomer}
           disabled={disabled}
           name="averageBalance"
-          label="Average Balance (Last 6 Months)"
+          placeholder={isNewCustomer ? 'Optional' : 'Enter Avg Balance'}
           type="number"
           value={values?.averageBalance || ''}
           onChange={handleChange}
@@ -160,13 +220,22 @@ export const MerchantProjectionsSection = ({
         />
       </Grid>
 
-      {/* Account Balance as on Today */}
-      <Grid item xs={12} sm={6}>
+      <Grid item xs={12} sm={6} md={3}>
+        <LabelWithInfo
+          label="Account Balance Today (₹)"
+          required={!isNewCustomer}
+          info={
+            isNewCustomer
+              ? 'Optional for new merchants without an existing Central Bank of India account.'
+              : 'Current balance in the Central Bank of India account as on today (minimum ₹1,000).'
+          }
+        />
         <NumberField
-          required={values?.userType !== 'new'}
+          label=""
+          required={!isNewCustomer}
           disabled={disabled}
           name="accountBalanceToday"
-          label="Account Balance as on Today"
+          placeholder={isNewCustomer ? 'Optional' : 'Enter Balance Today'}
           type="number"
           value={values?.accountBalanceToday || ''}
           onChange={handleChange}

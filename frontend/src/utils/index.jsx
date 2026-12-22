@@ -184,15 +184,34 @@ export const getVerifyButtonProps = (status) => {
   };
 };
 
+export const hasAggregatorSubmittedQuote = (agg, projections = []) => {
+  if (!agg) return false;
+  const statusLower = String(agg.status || "").toLowerCase().trim();
+  const quoteStatusLower = String(agg.quoteStatus || "").toLowerCase().trim();
+  const calcShare = Array.isArray(projections)
+    ? projections.reduce((s, r) => s + (Number(r.vendorShare) || 0), 0)
+    : 0;
+  const hasProjQuote =
+    Array.isArray(projections) &&
+    projections.some((r) => Number(r.rate) > 0 || Number(r.vendorShare) > 0);
+  return Boolean(
+    statusLower === "submitted" ||
+    quoteStatusLower === "submitted" ||
+    quoteStatusLower === "accepted" ||
+    calcShare > 0 ||
+    Number(agg.totalVendorShare) > 0 ||
+    Number(agg.sumOfRate) > 0 ||
+    hasProjQuote
+  );
+};
+
 export function sortAggregatorsByQuote(aggregators) {
   if (!Array.isArray(aggregators)) return [];
   return [...aggregators].sort((a, b) => {
     const shareA = Number(a.totalVendorShare || 0);
     const shareB = Number(b.totalVendorShare || 0);
-    const rateA = Number(a.sumOfRate || 0);
-    const rateB = Number(b.sumOfRate || 0);
-    const hasA = shareA > 0 || (a.status === "submitted" && rateA > 0);
-    const hasB = shareB > 0 || (b.status === "submitted" && rateB > 0);
+    const hasA = hasAggregatorSubmittedQuote(a);
+    const hasB = hasAggregatorSubmittedQuote(b);
 
     // Both have submitted quotes: lowest vendor share first (L1, L2, L3...)
     if (hasA && hasB) {

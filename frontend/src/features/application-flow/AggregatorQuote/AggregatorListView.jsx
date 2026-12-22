@@ -23,7 +23,7 @@ import {
 } from "@mui/icons-material";
 
 import { AGGREGATOR_COLUMNS } from "&src/constants/PaymentAggregratorConstant";
-import { formatNumber } from "&src/utils";
+import { formatNumber, hasAggregatorSubmittedQuote } from "&src/utils";
 import CenterAlign from "&src/components/table/common/CenterAlign";
 import EndAlignedCell from "&src/components/table/common/EndAlignedCell";
 import StatusChipOrSelect from "&src/components/table/common/StatusChipOrSelect";
@@ -63,15 +63,9 @@ const AggregatorListView = ({
 
   const submittedAggs = React.useMemo(() => {
     return [...selectedAggregatorsDetails]
-      .filter((agg) => {
-        const projs = allProjections[agg.aggregatorId] || [];
-        const calcShare = projs.reduce(
-          (sum, r) => sum + (Number(r.vendorShare) || 0),
-          0
-        );
-        const share = calcShare > 0 ? calcShare : Number(agg.totalVendorShare || 0);
-        return share > 0 || (agg.status === "submitted" && Number(agg.sumOfRate) > 0);
-      })
+      .filter((agg) =>
+        hasAggregatorSubmittedQuote(agg, allProjections[agg.aggregatorId] || [])
+      )
       .sort((a, b) => {
         const projsA = allProjections[a.aggregatorId] || [];
         const projsB = allProjections[b.aggregatorId] || [];
@@ -322,6 +316,14 @@ const AggregatorListView = ({
                 : agg.totalExpectedRevenue || displayGross - displayVendor
               : 0;
 
+            const isQuoteSubmitted = hasAggregatorSubmittedQuote(agg, aggProjs);
+            const rawQuoteStatus = String(agg.quoteStatus || "").toLowerCase().trim();
+            const displayQuoteStatus =
+              !isQuoteSubmitted && (!rawQuoteStatus || rawQuoteStatus === "pending" || rawQuoteStatus === "quoterequested")
+                ? "notsubmittedquote"
+                : agg.quoteStatus || "notsubmittedquote";
+            const displaySubmissionStatus = isQuoteSubmitted ? (agg.status || "submitted") : "notsubmittedquote";
+
             const isAccepted = customerDetails?.isQuoteAcceptRO;
             const isFinalized =
               finalizedAggregatorId &&
@@ -345,7 +347,7 @@ const AggregatorListView = ({
                     {`AGG000${agg.aggregatorId || idx + 1}`}
                   </TableCell>
                   <TableCell sx={cellSx}>
-                    <Box display="flex" alignItems="center" gap={1}>
+                    <Box display="flex" alignItems="center" gap={1} flexWrap="wrap">
                       <Typography
                         sx={{
                           fontWeight: 600,
@@ -355,7 +357,7 @@ const AggregatorListView = ({
                       >
                         {agg.aggregatorName}
                       </Typography>
-                      {rankIndex > 0 ? (
+                      {isQuoteSubmitted && rankIndex > 0 ? (
                         isAccepted ? (
                           isFinalized ? (
                             <span
@@ -406,7 +408,7 @@ const AggregatorListView = ({
                             border: "1px solid #fde68a"
                           }}
                         >
-                          Pending Quote
+                          Not Submitted Quote
                         </span>
                       )}
                     </Box>
@@ -425,14 +427,14 @@ const AggregatorListView = ({
                   <TableCell sx={cellSx}>
                     <CenterAlign>
                       <StatusChipOrSelect
-                        value={agg.quoteStatus}
+                        value={displayQuoteStatus}
                         type="status"
                       />
                     </CenterAlign>
                   </TableCell>
                   <TableCell sx={cellSx}>
                     <CenterAlign>
-                      <StatusChipOrSelect value={agg.status} type="status" />
+                      <StatusChipOrSelect value={displaySubmissionStatus} type="status" />
                     </CenterAlign>
                   </TableCell>
 

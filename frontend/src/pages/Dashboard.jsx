@@ -701,10 +701,11 @@ export default function Dashboard() {
       <DialogWithHeader
         open={open}
         onClose={handleClose}
-        maxWidth="md"
+        fullScreen
         headerText={isReview ? 'Review Customer Application' : 'Customer Application Details'}
         applicationId={applicationData?.applicationId}
         icon={AssignmentRounded}
+        contentSx={{ p: { xs: 2, md: 3 }, pt: { xs: '18px !important', md: '24px !important' }, bgcolor: '#f1f5f9', mt: 0 }}
       >
         <ApplicationForm
           fetchAllApplications={handleApplicationCreatedOrUpdated}

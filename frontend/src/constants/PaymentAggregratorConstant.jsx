@@ -432,11 +432,19 @@ export const APPLICATION_FORM_VALUES = {
   // Files Details
   //BO file
   kycFile: null,
+  kycDocumentType: '',
   customerApplicationFile: null,
+  brRecommendationFile: null,
+  brRecommendationType: 'upload',
+  brRecommendationRemarks: '',
   //RO file
   rhRecommendationFile: null,
-
+  rhRecommendationType: 'upload',
+  rhRecommendationRemarks: '',
+  //ZO file
   zhRecommendationFile: null,
+  zhRecommendationType: 'upload',
+  zhRecommendationRemarks: '',
   customerAcceptanceFile: null,
   status: "applicationSubmitted",
   // Work Flow Status Details
@@ -516,6 +524,27 @@ export const PAYMENT_PROJECTIONS = [
   'UPI',
   'Credit card',
   'Debit card'
+];
+
+export const KYC_DOCUMENT_TYPES = [
+  'PAN Card',
+  'GST Certificate',
+  'Certificate of Incorporation (COI)',
+  'Aadhaar Card (Authorized Signatory)',
+  'MOA & AOA',
+  'Partnership Deed',
+  'Trust Deed / Society Registration',
+  'Board Resolution',
+  'Udyam / MSME Certificate',
+  'Shop & Establishment License',
+  'Cancelled Cheque / Bank Statement',
+  'Address Proof',
+  'Other',
+];
+
+export const RECOMMENDATION_OPTION_TYPES = [
+  { value: 'upload', label: 'Upload Recommendation File (PDF)' },
+  { value: 'remarks', label: 'Enter Recommendation Remarks' },
 ];
 
 /**

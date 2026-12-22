@@ -310,15 +310,23 @@ def init_db():
                 ("quoteReviewCODate", "TIMESTAMP WITH TIME ZONE"),
                 ("quoteAcceptRODate", "TIMESTAMP WITH TIME ZONE"),
                 ("finalApprovedDate", "TIMESTAMP WITH TIME ZONE"),
+                ("kycDocumentType", "VARCHAR2(1020)"),
+                ("brRecommendationFile", "NUMBER(10)"),
+                ("brRecommendationType", "VARCHAR2(100)"),
+                ("brRecommendationRemarks", "VARCHAR2(1020)"),
+                ("rhRecommendationType", "VARCHAR2(100)"),
+                ("rhRecommendationRemarks", "VARCHAR2(1020)"),
+                ("zhRecommendationType", "VARCHAR2(100)"),
+                ("zhRecommendationRemarks", "VARCHAR2(1020)"),
             ]
             for col_name, col_type in app_columns:
                 try:
-                    conn.execute(text(f"ALTER TABLE applications ADD ({col_name} {col_type})"))
-                except Exception:
-                    try:
+                    if is_sqlite:
                         conn.execute(text(f"ALTER TABLE applications ADD COLUMN {col_name} {col_type}"))
-                    except Exception:
-                        pass
+                    else:
+                        conn.execute(text(f'ALTER TABLE applications ADD ("{col_name}" {col_type})'))
+                except Exception:
+                    pass
 
             pa_columns = [
                 ("sumOfRate", "FLOAT DEFAULT 0.0"),

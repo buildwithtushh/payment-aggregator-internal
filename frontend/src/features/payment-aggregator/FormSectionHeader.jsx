@@ -2,7 +2,7 @@ import React from 'react';
 import { Grid, Box, Typography } from '@mui/material';
 
 export const FormSectionHeader = ({ icon, title, subtitle }) => (
-  <Grid item xs={12} sx={{ mt: 1.5, mb: 0.5 }}>
+  <Grid item xs={12} sx={{ mt: 0, mb: 0.5 }}>
     <Box sx={(theme) => ({ pb: 1, borderBottom: `2px solid ${theme.palette.divider}`, display: 'flex', alignItems: 'center', gap: 1.2 })}>
       <Box
         sx={(theme) => ({

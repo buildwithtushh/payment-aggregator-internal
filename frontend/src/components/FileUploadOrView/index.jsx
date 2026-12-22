@@ -47,12 +47,13 @@ const FileUploadOrView = ({
 }) => {
   const { errorNotification, successNotification } = useStatusWiseAlert();
 
-  const allowBRFiles = ["kycFile", "customerApplicationFile"];
+  const allowBRFiles = ["kycFile", "customerApplicationFile", "brRecommendationFile"];
   const allowROFiles = ["rhRecommendationFile", "customerAcceptanceFile"];
   const allowZOFiles = ["zhRecommendationFile"];
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadedFileId, setUploadedFileId] = useState(null);
+  const [uploadedFileName, setUploadedFileName] = useState(null);
   const [alreadyUploadedFile, setAlreadyUploadedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -84,6 +85,7 @@ const FileUploadOrView = ({
 
   const handleLocalReset = () => {
     setUploadedFileId(null);
+    setUploadedFileName(null);
     setAlreadyUploadedFile(null);
     setSelectedFile(null);
     if (direct) {
@@ -130,8 +132,10 @@ const FileUploadOrView = ({
       const res = await applicationServices.uploadFile(formData);
       const fileData = res?.data;
       const newId = fileData?.fileId || 101;
+      const savedName = fileData?.filename || fileData?.fileName || selectedFile.name || null;
 
       setUploadedFileId(newId);
+      setUploadedFileName(savedName);
       setAlreadyUploadedFile(newId);
       if (direct) {
         setFieldValue(newId);
@@ -252,7 +256,7 @@ const FileUploadOrView = ({
       {uploading && <FullScreenLoader />}
       <TextFieldLabel required={required} label={label} />
 
-      {/* ── MODE 1: LOCKED / SUBMITTED / APPROVED APPLICATION (DOWNLOAD ONLY) ── */}
+      {/* ── MODE 1: LOCKED / SUBMITTED / APPROVED APPLICATION (VIEW ONLY) ── */}
       {isLockedOrSubmitted ? (
         <Box sx={{ mt: 0.8 }}>
           {activeFileId ? (
@@ -276,8 +280,8 @@ const FileUploadOrView = ({
               <Box display="flex" alignItems="center" gap={1.2} sx={{ minWidth: 0, flex: 1 }}>
                 <Box
                   sx={{
-                    width: 34,
-                    height: 34,
+                    width: 32,
+                    height: 32,
                     borderRadius: "6px",
                     bgcolor: "#e0f2fe",
                     color: "#0369a1",
@@ -287,78 +291,46 @@ const FileUploadOrView = ({
                     flexShrink: 0
                   }}
                 >
-                  <FileIcon sx={{ fontSize: 20 }} />
+                  <FileIcon sx={{ fontSize: 18 }} />
                 </Box>
-                <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Tooltip title={uploadedFileName || label} arrow placement="top">
                   <Typography
                     variant="body2"
                     fontWeight={700}
                     color="#0f172a"
                     noWrap
-                    sx={{ fontSize: "13px" }}
+                    sx={{ fontSize: "13px", minWidth: 0, flex: 1 }}
                   >
-                    {label}
+                    {uploadedFileName || label}
                   </Typography>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ fontSize: "11px", display: "block" }}
-                  >
-                    PDF Document &bull; File #{activeFileId}
-                  </Typography>
-                </Box>
+                </Tooltip>
               </Box>
 
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
-                <Button
-                  size="small"
-                  variant="contained"
-                  startIcon={<Visibility sx={{ fontSize: 16 }} />}
-                  onClick={() => handleView(activeFileId)}
-                  sx={{
-                    textTransform: "none",
-                    fontWeight: 600,
-                    fontSize: "0.78rem",
-                    py: 0.55,
-                    px: 1.6,
-                    borderRadius: "6px",
-                    background: "linear-gradient(135deg, #0E4F8D 0%, #176FC1 100%)",
-                    color: "#ffffff",
-                    boxShadow: "none",
-                    flexShrink: 0,
-                    "&:hover": {
-                      background: "linear-gradient(135deg, #0a3d6f 0%, #0E4F8D 100%)",
-                      boxShadow: "0 2px 4px rgba(14, 79, 141, 0.2)"
-                    }
-                  }}
-                >
-                  View
-                </Button>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  startIcon={<Download sx={{ fontSize: 16 }} />}
-                  onClick={() => handleDownload(activeFileId)}
-                  sx={{
-                    textTransform: "none",
-                    fontWeight: 600,
-                    fontSize: "0.78rem",
-                    py: 0.55,
-                    px: 1.6,
-                    borderRadius: "6px",
-                    borderColor: "#0E4F8D",
-                    color: "#0E4F8D",
-                    boxShadow: "none",
-                    flexShrink: 0,
-                    "&:hover": {
-                      borderColor: "#0a3d6f",
-                      bgcolor: "#eff6ff"
-                    }
-                  }}
-                >
-                  Download
-                </Button>
-              </Box>
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<Visibility sx={{ fontSize: 15 }} />}
+                onClick={() => handleView(activeFileId)}
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 600,
+                  fontSize: "0.78rem",
+                  py: 0.45,
+                  px: 1.6,
+                  borderRadius: "6px",
+                  background: "linear-gradient(135deg, #0E4F8D 0%, #176FC1 100%)",
+                  color: "#ffffff",
+                  boxShadow: "none",
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                  "&:hover": {
+                    background: "linear-gradient(135deg, #0a3d6f 0%, #0E4F8D 100%)",
+                    boxShadow: "0 2px 4px rgba(14, 79, 141, 0.2)"
+                  }
+                }}
+              >
+                View
+              </Button>
             </Paper>
           ) : (
             <Box
@@ -384,36 +356,67 @@ const FileUploadOrView = ({
       ) : (
         /* ── MODE 2: ACTIVE CREATION / DRAFT FORM (CAN UPLOAD / REPLACE / DELETE) ── */
         <Box sx={{ mt: 0.8 }}>
-          {/* CASE 1: File is already uploaded/attached */}
+          {/* CASE 1: File is already uploaded/attached -> Top: File Name + Badge | Bottom: View, Download, Delete */}
           {activeFileId ? (
             <Paper
               elevation={0}
               sx={{
-                p: "10px 14px",
-                minHeight: 52,
+                p: "10px 12px",
                 bgcolor: "#f0fdf4",
                 border: "1.5px solid #86efac",
                 borderRadius: "8px",
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 1.5,
+                flexDirection: "column",
+                gap: 1,
                 boxSizing: "border-box"
               }}
             >
-              <Box display="flex" alignItems="center" gap={1.2} sx={{ minWidth: 0, flex: 1 }}>
-                <CheckCircle sx={{ color: "#16a34a", fontSize: 20, flexShrink: 0 }} />
-                <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <Typography variant="body2" fontWeight={700} color="#15803d" noWrap sx={{ fontSize: "13px" }}>
-                    {label} Attached
-                  </Typography>
-                  <Typography variant="caption" color="#166534" sx={{ fontSize: "11px", display: "block" }}>
-                    File #{activeFileId} (PDF)
-                  </Typography>
+              {/* Top Row: Check Icon + Real File Name + File ID Badge */}
+              <Box display="flex" alignItems="center" justifyContent="space-between" gap={1} sx={{ minWidth: 0 }}>
+                <Box display="flex" alignItems="center" gap={0.8} sx={{ minWidth: 0, flex: 1 }}>
+                  <CheckCircle sx={{ color: "#16a34a", fontSize: 19, flexShrink: 0 }} />
+                  <Tooltip title={uploadedFileName || `${label} Attached`} arrow placement="top">
+                    <Typography
+                      variant="body2"
+                      fontWeight={700}
+                      color="#15803d"
+                      noWrap
+                      sx={{ fontSize: "12.5px", minWidth: 0, flex: 1 }}
+                    >
+                      {uploadedFileName || `${label} Attached`}
+                    </Typography>
+                  </Tooltip>
                 </Box>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontWeight: 600,
+                    fontSize: "10.5px",
+                    color: "#166534",
+                    bgcolor: "#dcfce7",
+                    border: "1px solid #bbf7d0",
+                    px: 0.8,
+                    py: 0.2,
+                    borderRadius: "4px",
+                    flexShrink: 0,
+                    whiteSpace: "nowrap"
+                  }}
+                >
+                  File #{activeFileId} &bull; PDF
+                </Typography>
               </Box>
 
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
+              {/* Bottom Action Row: [View] on left | [Download] [Delete Icon] on right (matches staged card) */}
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 1,
+                  pt: 0.8,
+                  borderTop: "1px dashed #86efac"
+                }}
+              >
                 <Button
                   size="small"
                   variant="contained"
@@ -421,14 +424,15 @@ const FileUploadOrView = ({
                   onClick={() => handleView(activeFileId)}
                   sx={{
                     textTransform: "none",
-                    fontWeight: 600,
+                    fontWeight: 700,
                     fontSize: "0.78rem",
                     py: 0.4,
-                    px: 1.4,
+                    px: 1.5,
                     borderRadius: "6px",
                     background: "linear-gradient(135deg, #0E4F8D 0%, #176FC1 100%)",
                     color: "#ffffff",
                     boxShadow: "none",
+                    whiteSpace: "nowrap",
                     "&:hover": {
                       background: "linear-gradient(135deg, #0a3d6f 0%, #0E4F8D 100%)"
                     }
@@ -437,48 +441,47 @@ const FileUploadOrView = ({
                   View
                 </Button>
 
-                <Button
-                  size="small"
-                  variant="outlined"
-                  startIcon={<Download sx={{ fontSize: 15 }} />}
-                  onClick={() => handleDownload(activeFileId)}
-                  sx={{
-                    textTransform: "none",
-                    fontWeight: 600,
-                    fontSize: "0.78rem",
-                    py: 0.4,
-                    px: 1.4,
-                    borderRadius: "6px",
-                    borderColor: "#86efac",
-                    bgcolor: "#ffffff",
-                    color: "#15803d",
-                    "&:hover": { bgcolor: "#f0fdf4", borderColor: "#16a34a" }
-                  }}
-                >
-                  Download
-                </Button>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.8 }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<Download sx={{ fontSize: 15 }} />}
+                    onClick={() => handleDownload(activeFileId)}
+                    sx={{
+                      textTransform: "none",
+                      fontWeight: 600,
+                      fontSize: "0.78rem",
+                      py: 0.35,
+                      px: 1.2,
+                      borderRadius: "6px",
+                      borderColor: "#86efac",
+                      bgcolor: "#ffffff",
+                      color: "#15803d",
+                      whiteSpace: "nowrap",
+                      "&:hover": { bgcolor: "#dcfce7", borderColor: "#16a34a" }
+                    }}
+                  >
+                    Download
+                  </Button>
 
-                <Button
-                  size="small"
-                  variant="outlined"
-                  color="error"
-                  startIcon={<Delete sx={{ fontSize: 15 }} />}
-                  onClick={handleDelete}
-                  sx={{
-                    textTransform: "none",
-                    fontWeight: 600,
-                    fontSize: "0.78rem",
-                    py: 0.4,
-                    px: 1.2,
-                    borderRadius: "6px",
-                    borderColor: "#fecaca",
-                    bgcolor: "#ffffff",
-                    color: "#dc2626",
-                    "&:hover": { bgcolor: "#fef2f2", borderColor: "#dc2626" }
-                  }}
-                >
-                  Remove
-                </Button>
+                  <Tooltip title="Delete uploaded file" arrow placement="top">
+                    <IconButton
+                      size="small"
+                      disabled={uploading}
+                      onClick={handleDelete}
+                      sx={{
+                        p: "5px",
+                        borderRadius: "6px",
+                        border: "1px solid #fecaca",
+                        bgcolor: "#ffffff",
+                        color: "#dc2626",
+                        "&:hover": { bgcolor: "#fef2f2", borderColor: "#dc2626" }
+                      }}
+                    >
+                      <Delete sx={{ fontSize: 16 }} />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
               </Box>
             </Paper>
           ) : selectedFile ? (
@@ -608,17 +611,18 @@ const FileUploadOrView = ({
               </Box>
             </Paper>
           ) : (
-            /* CASE 3: No file selected yet -> Clean Dropzone with matching 88px height */
+            /* CASE 3: No file selected yet -> Clean Dropzone matching 52px height */
             <Button
               variant="outlined"
               component="label"
               onBlur={() => setFieldTouched && setFieldTouched(name, true, true)}
               sx={{
                 width: "100%",
-                minHeight: 88,
-                p: 1.5,
+                minHeight: "52px !important",
+                px: "14px !important",
+                py: "6px !important",
                 border: touched?.[name] && helperText?.[name] ? "1.5px dashed #ef4444" : "1.5px dashed #94a3b8",
-                borderRadius: "10px",
+                borderRadius: "8px !important",
                 bgcolor: "#f8fafc",
                 color: "#475569",
                 textTransform: "none",
@@ -634,12 +638,12 @@ const FileUploadOrView = ({
                 }
               }}
             >
-              <Box display="flex" alignItems="center" gap={1.5}>
+              <Box display="flex" alignItems="center" gap={1.2}>
                 <Box
                   sx={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: "8px",
+                    width: 34,
+                    height: 34,
+                    borderRadius: "6px",
                     bgcolor: "#eff6ff",
                     color: "#176FC1",
                     display: "flex",
@@ -648,13 +652,13 @@ const FileUploadOrView = ({
                     flexShrink: 0
                   }}
                 >
-                  <CloudUploadRounded sx={{ fontSize: 22 }} />
+                  <CloudUploadRounded sx={{ fontSize: 20 }} />
                 </Box>
-                <Box textAlign="left">
-                  <Typography variant="body2" fontWeight={700} color="#1e293b" sx={{ fontSize: "13px" }}>
+                <Box textAlign="left" sx={{ lineHeight: 1.2 }}>
+                  <Typography variant="body2" fontWeight={700} color="#1e293b" sx={{ fontSize: "12.5px", lineHeight: 1.25 }}>
                     Choose Document to Upload
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: "11px" }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: "10.5px", lineHeight: 1.2, display: "block" }}>
                     Click to browse files (.pdf format, max 5 MB)
                   </Typography>
                 </Box>

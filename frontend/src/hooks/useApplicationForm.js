@@ -99,7 +99,23 @@ const useApplicationForm = ({
         avgTransactionYearly: updateDetails.avgTransactionYearly !== null && updateDetails.avgTransactionYearly !== undefined ? String(updateDetails.avgTransactionYearly) : "",
         avgTransactionSize: updateDetails.avgTransactionSize !== null && updateDetails.avgTransactionSize !== undefined ? String(updateDetails.avgTransactionSize) : "",
         kycFile: updateDetails.kycFile || null,
+        kycDocumentType: updateDetails.kycDocumentType || "",
         customerApplicationFile: updateDetails.customerApplicationFile || null,
+        brRecommendationFile: updateDetails.brRecommendationFile || null,
+        brRecommendationType:
+          updateDetails.brRecommendationType ||
+          (!updateDetails.brRecommendationFile && updateDetails.brRecommendationRemarks ? "remarks" : "upload"),
+        brRecommendationRemarks: updateDetails.brRecommendationRemarks || "",
+        rhRecommendationFile: updateDetails.rhRecommendationFile || null,
+        rhRecommendationType:
+          updateDetails.rhRecommendationType ||
+          (!updateDetails.rhRecommendationFile && updateDetails.rhRecommendationRemarks ? "remarks" : "upload"),
+        rhRecommendationRemarks: updateDetails.rhRecommendationRemarks || "",
+        zhRecommendationFile: updateDetails.zhRecommendationFile || null,
+        zhRecommendationType:
+          updateDetails.zhRecommendationType ||
+          (!updateDetails.zhRecommendationFile && updateDetails.zhRecommendationRemarks ? "remarks" : "upload"),
+        zhRecommendationRemarks: updateDetails.zhRecommendationRemarks || "",
         branchName: updateDetails.branchName || userDetails?.branchName || "",
         regionName: updateDetails.regionName || userDetails?.regionName || "",
         zoneName: updateDetails.zoneName || userDetails?.zoneName || "",
@@ -188,6 +204,8 @@ const useApplicationForm = ({
     switch (currentRole) {
       case "RO":
         payload.rhRecommendationFile = values?.rhRecommendationFile;
+        payload.rhRecommendationType = values?.rhRecommendationType || "upload";
+        payload.rhRecommendationRemarks = values?.rhRecommendationRemarks || "";
         payload.isReviewByRO = isApprove;
         payload.status = isApprove
           ? WORK_FLOW_OPTIONS.APPROVED_BY_RO
@@ -196,6 +214,8 @@ const useApplicationForm = ({
         break;
       case "ZO":
         payload.zhRecommendationFile = values?.zhRecommendationFile;
+        payload.zhRecommendationType = values?.zhRecommendationType || "upload";
+        payload.zhRecommendationRemarks = values?.zhRecommendationRemarks || "";
         payload.isReviewByZO = isApprove;
         payload.status = isApprove
           ? WORK_FLOW_OPTIONS.APPROVED_BY_ZO

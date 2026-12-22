@@ -101,15 +101,41 @@ export const applicationFormSchema = (user_role) => {
     ...(user_role === "BO" || sessionStorage.getItem('role') === "BO"
       ? {
         kycFile: Yup.mixed().required("KYC File is required"),
+        kycDocumentType: Yup.string().required("Please select at least one KYC Document Type"),
         customerApplicationFile: Yup.mixed().required(
           "Customer Application File is required"
         ),
+        brRecommendationType: Yup.string().nullable().notRequired(),
+        brRecommendationFile: Yup.mixed().when("brRecommendationType", {
+          is: (val) => val !== "remarks",
+          then: (schema) => schema.required("Branch Recommendation File is required"),
+          otherwise: (schema) => schema.nullable().notRequired(),
+        }),
+        brRecommendationRemarks: Yup.string().when("brRecommendationType", {
+          is: (val) => val === "remarks",
+          then: (schema) =>
+            schema
+              .trim()
+              .required("Branch Recommendation Remarks are required")
+              .max(1000, "Remarks must be under 1000 characters"),
+          otherwise: (schema) => schema.nullable().max(1000, "Remarks must be under 1000 characters"),
+        }),
       }
       : {}),
 
     ...(user_role === "RO" || sessionStorage.getItem('role') === "RO"
       ? {
         rhRecommendationFile: Yup.mixed().nullable().notRequired(),
+        rhRecommendationType: Yup.string().nullable().notRequired(),
+        rhRecommendationRemarks: Yup.string().nullable().max(1000, "Remarks must be under 1000 characters"),
+      }
+      : {}),
+
+    ...(user_role === "ZO" || sessionStorage.getItem('role') === "ZO"
+      ? {
+        zhRecommendationFile: Yup.mixed().nullable().notRequired(),
+        zhRecommendationType: Yup.string().nullable().notRequired(),
+        zhRecommendationRemarks: Yup.string().nullable().max(1000, "Remarks must be under 1000 characters"),
       }
       : {}),
   });

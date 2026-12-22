@@ -2,16 +2,19 @@ import React from 'react';
 import {
   Grid,
   Alert,
+  Box,
   FormControlLabel,
   Checkbox,
-  Typography,
   Button,
+  Tooltip,
+  IconButton,
 } from '@mui/material';
+import { InfoOutlined } from '@mui/icons-material';
 import ConfirmationDialogWithReason from '&src/components/Dialog/ConfirmationDialogWithReason';
 import { CONSENT_TEXT, CONSENT_TEXT_FOR_BR } from '&src/constants/PaymentAggregratorConstant';
 
 /**
- * Workflow status alert messages, consent checkbox, and dynamic role-based Action Buttons
+ * Workflow status alert messages, consent checkbox (with hover info icon), and compact role-based Action Buttons.
  */
 export const ApplicationFormActionButtons = ({
   formik,
@@ -49,7 +52,7 @@ export const ApplicationFormActionButtons = ({
       {/* ── Status Alerts ── */}
       {isRejected && (
         <Grid item xs={12}>
-          <Alert severity="error" sx={{ mb: 1, fontWeight: 600 }}>
+          <Alert severity="error" sx={{ py: 0.6, fontWeight: 600, borderRadius: '8px' }}>
             This application has been rejected. Reason: {updateDetails?.reasonOfRejection || 'Rejected during review'}
           </Alert>
         </Grid>
@@ -59,7 +62,7 @@ export const ApplicationFormActionButtons = ({
         <>
           {isBO && (
             <Grid item xs={12}>
-              <Alert severity="info" sx={{ mb: 1, fontWeight: 600 }}>
+              <Alert severity="info" sx={{ py: 0.6, fontWeight: 600, borderRadius: '8px' }}>
                 {roApproved || coApproved
                   ? "Application has been submitted and is under administrative review."
                   : "Application has been submitted and is currently under review."}
@@ -70,11 +73,11 @@ export const ApplicationFormActionButtons = ({
           {isRO && (
             <Grid item xs={12}>
               {roApproved ? (
-                <Alert severity="success" sx={{ mb: 1, fontWeight: 600 }}>
+                <Alert severity="success" sx={{ py: 0.6, fontWeight: 600, borderRadius: '8px' }}>
                   Application has been reviewed and recommended by Regional Office (RO).
                 </Alert>
               ) : (
-                <Alert severity="info" sx={{ mb: 1, fontWeight: 600 }}>
+                <Alert severity="info" sx={{ py: 0.6, fontWeight: 600, borderRadius: '8px' }}>
                   Please review the application and compliance documents to proceed with recommendation or rejection.
                 </Alert>
               )}
@@ -84,15 +87,15 @@ export const ApplicationFormActionButtons = ({
           {isZO && (
             <Grid item xs={12}>
               {zoApproved ? (
-                <Alert severity="success" sx={{ mb: 1, fontWeight: 600 }}>
+                <Alert severity="success" sx={{ py: 0.6, fontWeight: 600, borderRadius: '8px' }}>
                   Application has been reviewed and recommended by Zonal Office (ZO).
                 </Alert>
               ) : !roApproved ? (
-                <Alert severity="info" sx={{ mb: 1, fontWeight: 600 }}>
+                <Alert severity="info" sx={{ py: 0.6, fontWeight: 600, borderRadius: '8px' }}>
                   Pending Regional Office (RO) review and recommendation before Zonal Office action.
                 </Alert>
               ) : (
-                <Alert severity="info" sx={{ mb: 1, fontWeight: 600 }}>
+                <Alert severity="info" sx={{ py: 0.6, fontWeight: 600, borderRadius: '8px' }}>
                   Please review the application and compliance documents to proceed with recommendation or rejection.
                 </Alert>
               )}
@@ -102,15 +105,15 @@ export const ApplicationFormActionButtons = ({
           {isCO && (
             <Grid item xs={12}>
               {coApproved ? (
-                <Alert severity="success" sx={{ mb: 1, fontWeight: 600 }}>
+                <Alert severity="success" sx={{ py: 0.6, fontWeight: 600, borderRadius: '8px' }}>
                   Application has been sanctioned and approved by Central Office (CO).
                 </Alert>
               ) : !roApproved ? (
-                <Alert severity="info" sx={{ mb: 1, fontWeight: 600 }}>
+                <Alert severity="info" sx={{ py: 0.6, fontWeight: 600, borderRadius: '8px' }}>
                   Pending Regional Office (RO) review and recommendation before Central Office sanction.
                 </Alert>
               ) : (
-                <Alert severity="info" sx={{ mb: 1, fontWeight: 600 }}>
+                <Alert severity="info" sx={{ py: 0.6, fontWeight: 600, borderRadius: '8px' }}>
                   Please review the application details, aggregator quotations, and commercial terms to proceed with evaluation and sanction.
                 </Alert>
               )}
@@ -121,73 +124,91 @@ export const ApplicationFormActionButtons = ({
 
       {isCOViewOnly && (
         <Grid item xs={12}>
-          <Alert severity="info" sx={{ borderRadius: '8px', bgcolor: '#eff6ff', color: '#1e40af', border: '1px solid #bfdbfe', py: 0.8 }}>
-            ℹ <strong>View-Only Inspection Mode:</strong> You are reviewing this application in read-only mode. Approval, rejection, and submission actions are restricted to Central Office Admin.
+          <Alert severity="info" sx={{ borderRadius: '8px', bgcolor: '#eff6ff', color: '#1e40af', border: '1px solid #bfdbfe', py: 0.6 }}>
+            <strong>View-Only Inspection Mode:</strong> You are reviewing this application in read-only mode. Approval, rejection, and submission actions are restricted to Central Office Admin.
           </Alert>
         </Grid>
       )}
 
-      {/* ── Consent Checkbox & Action Buttons ── */}
+      {/* ── Single-Row Footer Bar: Consent + Info Icon (Left) | Action Buttons (Right) ── */}
       {showActionControls && (
         <>
-          <Grid item xs={12}>
-            <FormControlLabel
-              sx={{ mb: 1 }}
-              control={
-                <Checkbox
-                  checked={consentChecked}
-                  onChange={(e) => setConsentChecked(e.target.checked)}
-                />
-              }
-              label={isBO || !isExistingApp ? CONSENT_TEXT_FOR_BR : CONSENT_TEXT}
-            />
-            {(isBO || !isExistingApp) && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                <b>Note:</b> Please review all information carefully before submitting. This action is irreversible.
-              </Typography>
-            )}
+          <Grid item xs={12} md={8}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <FormControlLabel
+                sx={{ m: 0 }}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={consentChecked}
+                    onChange={(e) => setConsentChecked(e.target.checked)}
+                  />
+                }
+                label={
+                  <span style={{ fontSize: '0.84rem', fontWeight: 500 }}>
+                    {isBO || !isExistingApp ? CONSENT_TEXT_FOR_BR : CONSENT_TEXT}
+                  </span>
+                }
+              />
+              {(isBO || !isExistingApp) && (
+                <Tooltip
+                  title="Note: Please review all information carefully before submitting. This action is irreversible."
+                  arrow
+                  placement="top"
+                >
+                  <IconButton size="small" sx={{ p: 0.3, color: '#176FC1' }} tabIndex={-1}>
+                    <InfoOutlined sx={{ fontSize: 16 }} />
+                  </IconButton>
+                </Tooltip>
+              )}
+            </Box>
           </Grid>
 
-          <Grid item xs={12} sm={4} />
-          <Grid item xs={6} sm={4}>
-            {!isExistingApp || isBO ? (
-              <Button fullWidth type="button" variant="outlined" onClick={() => resetForm()}>
-                Reset
-              </Button>
-            ) : (
-              <Button
-                fullWidth
-                variant="outlined"
-                color="error"
-                onClick={() => setConfirmDialogOpen(true)}
-                disabled={!consentChecked}
-              >
-                Reject
-              </Button>
-            )}
-          </Grid>
-          <Grid item xs={6} sm={4}>
-            {!isExistingApp || isBO ? (
-              <Button
-                fullWidth
-                type="submit"
-                variant="contained"
-                color="primary"
-                disabled={!consentChecked || Boolean(updateDetails?.isReviewByCO)}
-              >
-                Submit
-              </Button>
-            ) : (
-              <Button
-                fullWidth
-                variant="contained"
-                color="success"
-                onClick={() => handleAction(values, 'approve')}
-                disabled={!consentChecked}
-              >
-                Approve
-              </Button>
-            )}
+          <Grid item xs={12} md={4}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: { xs: 'stretch', md: 'flex-end' }, gap: 1.5 }}>
+              {!isExistingApp || isBO ? (
+                <Button
+                  type="button"
+                  variant="outlined"
+                  onClick={() => resetForm()}
+                  sx={{ minWidth: 120, flex: { xs: 1, md: 'none' }, height: 38, borderRadius: '8px', fontWeight: 700 }}
+                >
+                  Reset
+                </Button>
+              ) : (
+                <Button
+                  variant="outlined"
+                  color="error"
+                  onClick={() => setConfirmDialogOpen(true)}
+                  disabled={!consentChecked}
+                  sx={{ minWidth: 120, flex: { xs: 1, md: 'none' }, height: 38, borderRadius: '8px', fontWeight: 700 }}
+                >
+                  Reject
+                </Button>
+              )}
+
+              {!isExistingApp || isBO ? (
+                <Button
+                  type="submit"
+                  variant="contained"
+                  color="primary"
+                  disabled={!consentChecked || Boolean(updateDetails?.isReviewByCO)}
+                  sx={{ minWidth: 140, flex: { xs: 1, md: 'none' }, height: 38, borderRadius: '8px', fontWeight: 700 }}
+                >
+                  Submit
+                </Button>
+              ) : (
+                <Button
+                  variant="contained"
+                  color="success"
+                  onClick={() => handleAction(values, 'approve')}
+                  disabled={!consentChecked}
+                  sx={{ minWidth: 140, flex: { xs: 1, md: 'none' }, height: 38, borderRadius: '8px', fontWeight: 700 }}
+                >
+                  Approve
+                </Button>
+              )}
+            </Box>
           </Grid>
         </>
       )}

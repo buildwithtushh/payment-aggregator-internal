@@ -35,10 +35,11 @@ const CHIP_CONFIG = {
   rejectedbyzo: { label: 'Rejected by ZO', color: '#b91c1c' },
   rejectedbyco: { label: 'Rejected by CO', color: '#b91c1c' },
   quoterejected: { label: 'Quote Rejected', color: '#b91c1c' },
+  notsubmittedquote: { label: 'Not Submitted Quote', color: '#b45309' },
   completed: { label: 'Completed', color: '#15803d' },
 };
 
-const STATUS_OPTIONS = ['to do', 'pending', 'in progress', 'completed', 'submitted', 'approved', 'rejected', 'active', 'inactive'];
+const STATUS_OPTIONS = ['to do', 'pending', 'in progress', 'completed', 'submitted', 'notsubmittedquote', 'approved', 'rejected', 'active', 'inactive'];
 const PRIORITY_OPTIONS = ['high', 'medium', 'low'];
 const WORKFLOW_OPTIONS = [
   'all',
@@ -68,7 +69,7 @@ const premiumChipStyle = (color) => ({
   padding: '0 8px',
   height: 24,
   minWidth: 120,
-  maxWidth: 155,
+  maxWidth: 180,
   display: 'inline-flex',
   justifyContent: 'center',
   alignItems: 'center',
