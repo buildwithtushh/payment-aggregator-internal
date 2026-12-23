@@ -50,6 +50,12 @@ export default defineConfig(({ mode }) => {
           '/health': createProxy(),
           '/application-notifications': createProxy(),
           '/generate-purchase-order': createProxy(),
+          '/ws': {
+            target: 'http://localhost:8000',
+            ws: true,
+            changeOrigin: true,
+            secure: false,
+          },
         };
       })(),
     },

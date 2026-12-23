@@ -14,6 +14,21 @@ import TextFieldLabel from '&src/components/Label';
 import { numberInputWithoutArrowsSX } from '&src/utils';
 import { Box } from '@mui/system';
 
+const disabledFieldSx = {
+  '& .MuiOutlinedInput-root.Mui-disabled': {
+    backgroundColor: '#f1f5f9',
+    cursor: 'not-allowed',
+    '& fieldset': {
+      borderColor: '#cbd5e1',
+    },
+    '& input, & textarea': {
+      color: '#475569',
+      WebkitTextFillColor: '#475569',
+      cursor: 'not-allowed',
+    },
+  },
+};
+
 // ========== FormField ==========
 export function FormField({
   id,
@@ -30,6 +45,7 @@ export function FormField({
   required,
   placeholder,
   view = false,
+  sx,
   ...rest
 }) {
   const autoId = useId();
@@ -53,6 +69,7 @@ export function FormField({
           disabled={Boolean(disabled)}
           size={size}
           placeholder={placeholder || (label ? `Enter ${label}` : '')}
+          sx={[Boolean(disabled) && disabledFieldSx, sx]}
           {...rest}
         />
       )}
@@ -89,7 +106,8 @@ export function TextAreaField({
   required,
   rows = 2,
   disabled,
-  placeholder
+  placeholder,
+  sx,
 }) {
   const autoId = useId();
   const fieldId = id || (name ? `${name}-${autoId}` : autoId);
@@ -112,6 +130,7 @@ export function TextAreaField({
         rows={rows}
         size={size}
         placeholder={placeholder || (label ? `Enter ${label}` : '')}
+        sx={[Boolean(disabled) && disabledFieldSx, sx]}
       />
     </>
   );
@@ -143,6 +162,7 @@ export function DateField({
   size = 'small',
   required,
   disabled,
+  sx,
 }) {
   const autoId = useId();
   const fieldId = id || (name ? `${name}-${autoId}` : autoId);
@@ -164,6 +184,7 @@ export function DateField({
         fullWidth
         size={size}
         inputProps={{ max: today }}
+        sx={[Boolean(disabled) && disabledFieldSx, sx]}
       />
     </>
   );
@@ -195,7 +216,8 @@ export function EmailField({
   error,
   required,
   size = 'small',
-  disabled
+  disabled,
+  sx,
 }) {
   const autoId = useId();
   const fieldId = id || (name ? `${name}-${autoId}` : autoId);
@@ -216,6 +238,7 @@ export function EmailField({
         fullWidth
         size={size}
         placeholder={`Enter ${label}`}
+        sx={[Boolean(disabled) && disabledFieldSx, sx]}
       />
     </>
   );
@@ -248,7 +271,8 @@ export function NumberField({
   required,
   placeholder,
   InputProps,
-  disabled
+  disabled,
+  sx,
 }) {
   const autoId = useId();
   const fieldId = id || (name ? `${name}-${autoId}` : autoId);
@@ -275,6 +299,7 @@ export function NumberField({
           sx: numberInputWithoutArrowsSX,
           ...InputProps
         }}
+        sx={[Boolean(disabled) && disabledFieldSx, sx]}
       />
     </>
   );

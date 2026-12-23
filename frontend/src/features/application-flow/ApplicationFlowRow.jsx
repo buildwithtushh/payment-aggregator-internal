@@ -49,6 +49,7 @@ export const ApplicationFlowRow = memo(({
   onOpenReject,
   onOpenQuery,
   onOpenActionMenu,
+  queryBadge,
 }) => {
   const isRejected = (customer?.status || '').toLowerCase().includes('reject') || Boolean(customer?.reasonOfRejection);
   const isFinalApproved = Boolean(customer?.isFinalApproved);
@@ -68,7 +69,29 @@ export const ApplicationFlowRow = memo(({
     ? `${customer.zoneName}${customer.zoneId && customer.zoneId !== '00000' && customer.zoneId !== 0 ? ` (${customer.zoneId})` : ''}`
     : (customer.zoneId && customer.zoneId !== '00000' ? customer.zoneId : '-');
 
-  const appQueryCount = customer.queryCount || 0;
+  const effectiveRole = String(userRole || '').toUpperCase().trim() === 'ADMIN'
+    ? 'CO'
+    : String(userRole || '').toUpperCase().trim();
+  const unreadMap = queryBadge?.unreadByRole || customer.unreadByRole || null;
+  const appQueryCount =
+    queryBadge?.unreadQueryCount ??
+    (unreadMap ? unreadMap[effectiveRole] ?? 0 : customer.unreadQueryCount ?? customer.queryCount ?? 0);
+  const openQueryCount = queryBadge?.openQueryCount ?? customer.openQueryCount ?? 0;
+  const totalQueryCount = queryBadge?.totalQueryCount ?? customer.totalQueryCount ?? openQueryCount;
+  const latestQueryBy = queryBadge?.latestQueryBy || customer.latestQueryBy || null;
+  const hasResolvedOnly = openQueryCount === 0 && totalQueryCount > 0;
+  const hasOpenReadOnly = appQueryCount === 0 && openQueryCount > 0;
+  const latestByText = latestQueryBy?.name
+    ? ` • Latest by: ${latestQueryBy.name}${latestQueryBy.role ? ` (${latestQueryBy.role})` : ''}${latestQueryBy.pfId ? ` • PF: ${latestQueryBy.pfId}` : ''}`
+    : '';
+  const queryTooltip =
+    appQueryCount > 0
+      ? `${appQueryCount} new/unread ${appQueryCount === 1 ? 'query' : 'queries'} tagged to ${effectiveRole} (${totalQueryCount} total)${latestByText}`
+      : hasOpenReadOnly
+      ? `${openQueryCount} open ${openQueryCount === 1 ? 'query' : 'queries'} (Viewed / awaiting response)${latestByText}`
+      : hasResolvedOnly
+      ? `All queries resolved (${totalQueryCount} total)${latestByText}`
+      : 'Queries & Clarifications (No queries raised)';
 
   return (
     <React.Fragment>
@@ -264,7 +287,7 @@ export const ApplicationFlowRow = memo(({
                 </Tooltip>
 
                 {/* Queries & Clarifications Icon with Live Badge */}
-                <Tooltip title={`Queries & Clarifications (${appQueryCount} active)`} arrow placement="top">
+                <Tooltip title={queryTooltip} arrow placement="top">
                   <IconButton
                     size="small"
                     onClick={() => onOpenQuery && onOpenQuery(customer)}
@@ -273,28 +296,31 @@ export const ApplicationFlowRow = memo(({
                       height: 28,
                       p: '4px',
                       border: '1px solid',
-                      borderColor: appQueryCount > 0 ? '#fb923c' : '#cbd5e1',
+                      borderColor: appQueryCount > 0 ? '#ea580c' : hasResolvedOnly ? '#16a34a' : '#cbd5e1',
                       borderRadius: '6px',
-                      bgcolor: appQueryCount > 0 ? '#fff7ed' : '#f8fafc',
-                      color: appQueryCount > 0 ? '#ea580c' : 'primary.main',
+                      bgcolor: appQueryCount > 0 ? '#fff7ed' : hasResolvedOnly ? '#f0fdf4' : '#f8fafc',
+                      color: appQueryCount > 0 ? '#ea580c' : hasResolvedOnly ? '#16a34a' : 'primary.main',
                       '&:hover': {
-                        bgcolor: appQueryCount > 0 ? '#ffedd5' : '#f1f5f9',
-                        color: appQueryCount > 0 ? '#c2410c' : 'primary.dark',
+                        bgcolor: appQueryCount > 0 ? '#ffedd5' : hasResolvedOnly ? '#dcfce7' : '#f1f5f9',
+                        color: appQueryCount > 0 ? '#c2410c' : hasResolvedOnly ? '#15803d' : 'primary.dark',
                       },
                     }}
                   >
                     <Badge
-                      badgeContent={appQueryCount}
-                      color="error"
+                      badgeContent={appQueryCount > 0 ? appQueryCount : undefined}
+                      variant={hasResolvedOnly ? 'dot' : 'standard'}
+                      color={appQueryCount > 0 ? 'error' : hasResolvedOnly ? 'success' : 'error'}
                       max={99}
                       sx={{
                         '& .MuiBadge-badge': {
                           fontSize: '9px',
-                          height: 14,
-                          minWidth: 14,
-                          px: '3px',
-                          right: -2,
-                          top: -2,
+                          fontWeight: 800,
+                          height: hasResolvedOnly ? 8 : 15,
+                          minWidth: hasResolvedOnly ? 8 : 15,
+                          px: hasResolvedOnly ? 0 : '3px',
+                          right: -3,
+                          top: -3,
+                          boxShadow: '0 0 0 1.5px #ffffff',
                         },
                       }}
                     >
@@ -483,6 +509,7 @@ ApplicationFlowRow.propTypes = {
   onOpenReject: PropTypes.func,
   onOpenQuery: PropTypes.func,
   onOpenActionMenu: PropTypes.func,
+  queryBadge: PropTypes.object,
 };
 
 export default ApplicationFlowRow;

@@ -2,13 +2,14 @@ import { useState, useMemo, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectUserRole } from '&src/store/applicationFlowSlice';
 import usePOGenerator from '&src/hooks/usePOGenerator';
+import useQueryWebSocket from '&src/hooks/useQueryWebSocket';
 import { isUserAdmin } from '&src/utils';
 import applicationServices from '&src/services/applications';
 import useStatusWiseAlert from '&src/components/feedback/ToastNotifications/useStatusWiseAlert';
 
 /**
  * Custom hook encapsulating state, rejection flow, sanction letter download,
- * and menu actions for the Application Flow Table.
+ * real-time WebSocket query badges, and menu actions for the Application Flow Table.
  */
 export const useApplicationFlowTable = ({ onRefresh }) => {
   const dispatch = useDispatch();
@@ -44,6 +45,60 @@ export const useApplicationFlowTable = ({ onRefresh }) => {
   const [queryModalOpen, setQueryModalOpen] = useState(false);
   const [selectedQueryApp, setSelectedQueryApp] = useState(null);
 
+  // Real-time WebSocket query badge counts keyed by applicationId
+  const [queryBadgeMap, setQueryBadgeMap] = useState({});
+
+  const effectiveRole = useMemo(() => {
+    const r = String(userRole || sessionStorage.getItem('role') || 'CO').toUpperCase().trim();
+    return r === 'ADMIN' ? 'CO' : r;
+  }, [userRole]);
+
+  const handleQuerySocketEvent = useCallback((event) => {
+    if (!event || !event.applicationId) return;
+    const appKey = String(event.applicationId);
+    if (
+      event.unreadByRole ||
+      typeof event.openQueryCount === 'number' ||
+      typeof event.totalQueryCount === 'number'
+    ) {
+      setQueryBadgeMap((prev) => {
+        const nextUnreadMap = event.unreadByRole || prev[appKey]?.unreadByRole || { CO: 0, RO: 0, ZO: 0, BO: 0 };
+        const myUnread = nextUnreadMap[effectiveRole] ?? 0;
+        return {
+          ...prev,
+          [appKey]: {
+            unreadByRole: nextUnreadMap,
+            unreadQueryCount: myUnread,
+            openQueryCount: event.openQueryCount ?? prev[appKey]?.openQueryCount ?? 0,
+            totalQueryCount: event.totalQueryCount ?? prev[appKey]?.totalQueryCount ?? 0,
+            latestQueryBy: event.latestQueryBy || event.ticket?.raisedBy || prev[appKey]?.latestQueryBy || null,
+          },
+        };
+      });
+    } else if (event.type === 'NEW_QUERY') {
+      const targetR = String(event.ticket?.pendingForRole || event.ticket?.targetOffice || '').toUpperCase().trim();
+      const normalizedTarget = targetR === 'ADMIN' ? 'CO' : targetR;
+      setQueryBadgeMap((prev) => {
+        const prevMap = prev[appKey]?.unreadByRole || { CO: 0, RO: 0, ZO: 0, BO: 0 };
+        const nextMap = normalizedTarget
+          ? { ...prevMap, [normalizedTarget]: (prevMap[normalizedTarget] || 0) + 1 }
+          : prevMap;
+        return {
+          ...prev,
+          [appKey]: {
+            unreadByRole: nextMap,
+            unreadQueryCount: nextMap[effectiveRole] ?? 0,
+            openQueryCount: (prev[appKey]?.openQueryCount || 0) + 1,
+            totalQueryCount: (prev[appKey]?.totalQueryCount || 0) + 1,
+            latestQueryBy: event.ticket?.raisedBy || prev[appKey]?.latestQueryBy || null,
+          },
+        };
+      });
+    }
+  }, [effectiveRole]);
+
+  useQueryWebSocket('global', handleQuerySocketEvent, true);
+
   const handleOpenRejectModal = (customer) => {
     setSelectedRejectApp(customer);
     setRejectReason('');
@@ -58,7 +113,7 @@ export const useApplicationFlowTable = ({ onRefresh }) => {
     }
     setRejectLoading(true);
     try {
-      const approverId = userDetails.pfNumber || userDetails.employeeId || 'CO User';
+      const approverId = userDetails.pfId || userDetails.pfNumber || userDetails.employeeId || 'CO User';
       await applicationServices.updateApplication(selectedRejectApp.applicationId, {
         status: 'rejected',
         reasonOfRejection: rejectReason,
@@ -147,6 +202,7 @@ export const useApplicationFlowTable = ({ onRefresh }) => {
     handleCloseActionMenu,
     queryModalOpen,
     selectedQueryApp,
+    queryBadgeMap,
     handleOpenQueryModal,
     handleCloseQueryModal,
     generatePO,

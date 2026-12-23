@@ -105,3 +105,73 @@ export const isUserReadOnly = (userDetails) => {
   const currentUserId = resolveUserId(userDetails);
   return Boolean(currentUserId && READ_ONLY_USERS.includes(currentUserId));
 };
+
+/**
+ * Resolves full authenticated user identity matching the backend `_build_employee_details`
+ * payload and Appbar display (name, PF ID, role, designation, department, office, email, mobile).
+ * @param {object} [userDetails] - Optional user profile object.
+ * @returns {object} Normalized user identity object.
+ */
+export const getCurrentUserIdentity = (userDetails) => {
+  const user = userDetails || readStoredJson('userDetails') || {};
+  const pfId = resolveUserId(user);
+  const role = String(
+    (typeof window !== 'undefined' && window.sessionStorage
+      ? window.sessionStorage.getItem('role')
+      : '') ||
+      user?.role ||
+      user?.locationType ||
+      user?.LocationType ||
+      'CO'
+  )
+    .toUpperCase()
+    .trim();
+
+  const name = String(
+    user?.employeeName ||
+      user?.Name ||
+      user?.userName ||
+      user?.name ||
+      (pfId ? `Officer (${pfId})` : 'Bank Officer')
+  ).trim();
+
+  const branchName = String(user?.branchName || user?.Branch_Name || user?.branch || '').trim();
+  const branchId = user?.branchId || user?.Locationid || '';
+  const regionName = String(user?.regionName || user?.Region_Name || user?.region || '').trim();
+  const zoneName = String(user?.zoneName || user?.Zone_Name || user?.zone || '').trim();
+  const department = String(user?.department || user?.deptDescription || '').trim();
+  const designation = String(user?.designation || user?.Designation || '').trim();
+  const email = String(user?.email || user?.email_addr || '').trim();
+  const mobileNo = String(user?.mobileNo || user?.phone || '').trim();
+
+  let office = '';
+  if (role === 'CO' || role === 'ADMIN') {
+    office = department && department.toLowerCase() !== 'operations' ? department : 'Central Office';
+  } else if (role === 'ZO') {
+    office = zoneName || branchName || 'Zonal Office';
+  } else if (role === 'RO') {
+    office = regionName || branchName || 'Regional Office';
+  } else {
+    office = branchName
+      ? branchId && !branchName.includes(String(branchId))
+        ? `${branchName} (${branchId})`
+        : branchName
+      : regionName || zoneName || 'Branch Office';
+  }
+
+  return {
+    name,
+    pfId,
+    role,
+    designation,
+    department,
+    branchName,
+    branchId,
+    regionName,
+    zoneName,
+    office,
+    email,
+    mobileNo,
+  };
+};
+

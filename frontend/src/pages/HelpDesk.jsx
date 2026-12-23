@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import {
+  Avatar,
   Box,
   Button,
   Card,
@@ -54,6 +55,7 @@ import ManageHelpDeskForm from '&src/features/helpdesk/ManageHelpDeskForm';
 import useHelpDesk from '&src/hooks/useHelpDesk';
 import { formatDateOnly, formatTimeOnly } from '&src/utils';
 import { CommonTableFilterSection } from '&src/components/Filters';
+import { getInitials, getRoleColor } from '&src/utils/queryChat';
 
 /**
  * ManageHelpDesk Page Component.
@@ -292,7 +294,7 @@ const ManageHelpDesk = () => {
           setSearchQuery(val);
           setPage(1);
         }}
-        searchPlaceholder="Search query subject, account, customer, branch, ID..."
+        searchPlaceholder="Search subject, raised by name, PF/Emp ID, account, customer, branch..."
         financialYear={financialYear}
         onFinancialYearChange={(val) => {
           setFinancialYear(val);
@@ -318,13 +320,14 @@ const ManageHelpDesk = () => {
       />
 
       {/* ── Main Tickets Table ── */}
-      <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '12px', overflow: 'hidden' }}>
-        <Table sx={{ minWidth: 650 }}>
+      <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '12px', overflow: 'auto' }}>
+        <Table sx={{ minWidth: 920 }}>
           <TableHead sx={(th) => ({ background: `linear-gradient(90deg, ${th.palette.primary.dark} 0%, ${th.palette.primary.main} 100%)` })}>
             <TableRow>
-              <TableCell sx={{ color: '#fff', fontWeight: 700, width: 60 }}>Sr.</TableCell>
+              <TableCell sx={{ color: '#fff', fontWeight: 700, width: 55 }}>Sr.</TableCell>
               <TableCell sx={{ color: '#fff', fontWeight: 700 }}>Created Date</TableCell>
               <TableCell sx={{ color: '#fff', fontWeight: 700 }}>Ticket Subject</TableCell>
+              <TableCell sx={{ color: '#fff', fontWeight: 700, minWidth: 210 }}>Raised By (Officer Details)</TableCell>
               <TableCell sx={{ color: '#fff', fontWeight: 700 }}>Customer Name</TableCell>
               <TableCell sx={{ color: '#fff', fontWeight: 700 }}>A/C No.</TableCell>
               <TableCell sx={{ color: '#fff', fontWeight: 700 }}>Branch / Region</TableCell>
@@ -336,12 +339,37 @@ const ManageHelpDesk = () => {
           <TableBody>
             {paginatedTickets.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} sx={{ py: 6 }}>
+                <TableCell colSpan={10} sx={{ py: 6 }}>
                   <NoData message="No support queries match your search or filter criteria." />
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedTickets.map((row, index) => (
+              paginatedTickets.map((row, index) => {
+                const raiserName = row.raisedByName || row.raisedBy?.name || 'Bank Officer';
+                const raiserId = row.raisedById || row.raisedBy?.pfId || '';
+                const raiserUsername = row.raisedByUsername || row.raisedBy?.username || '';
+                const raiserRole = row.raisedByRole || row.raisedBy?.role || '';
+                const raiserOffice = row.raisedByOffice || row.raisedBy?.office || '';
+                const raiserDesignation = row.raisedByDesignation || row.raisedBy?.designation || '';
+                const raiserDept = row.raisedByDepartment || row.raisedBy?.department || '';
+                const raiserEmail = row.raisedByEmail || row.raisedBy?.email || '';
+                const raiserPhone = row.raisedByPhone || row.raisedBy?.phone || '';
+                const roleBg = getRoleColor(raiserRole);
+                const officerTooltip = [
+                  `Name: ${raiserName}`,
+                  raiserUsername ? `Username: ${raiserUsername}` : '',
+                  raiserId ? `Emp / PF ID: ${raiserId}` : '',
+                  raiserRole ? `Role: ${raiserRole}` : '',
+                  raiserDesignation ? `Designation: ${raiserDesignation}` : '',
+                  raiserDept ? `Department: ${raiserDept}` : '',
+                  raiserOffice ? `Office: ${raiserOffice}` : '',
+                  raiserEmail ? `Email: ${raiserEmail}` : '',
+                  raiserPhone ? `Phone: ${raiserPhone}` : '',
+                ]
+                  .filter(Boolean)
+                  .join('\n');
+
+                return (
                 <TableRow key={row.id || index} hover sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
                   <TableCell>{(page - 1) * rowsPerPage + index + 1}</TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>
@@ -353,7 +381,66 @@ const ManageHelpDesk = () => {
                     </Typography>
                   </TableCell>
                   <TableCell sx={{ fontWeight: 700, color: 'primary.dark' }}>
-                    {row.ticketName}
+                    <Typography variant="body2" fontWeight={700} color="primary.dark" sx={{ fontSize: '0.82rem' }}>
+                      {row.ticketName}
+                    </Typography>
+                    {row.lastReplyByName && (
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.70rem' }}>
+                        Last reply: {row.lastReplyByName}{row.lastReplyByRole ? ` (${row.lastReplyByRole})` : ''}
+                      </Typography>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Tooltip title={<Box sx={{ whiteSpace: 'pre-line', fontSize: '11.5px', p: 0.3 }}>{officerTooltip}</Box>} arrow placement="top">
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <Avatar
+                          sx={{
+                            width: 28,
+                            height: 28,
+                            fontSize: '10.5px',
+                            fontWeight: 700,
+                            bgcolor: roleBg,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {getInitials(raiserName)}
+                        </Avatar>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Stack direction="row" spacing={0.6} alignItems="center" flexWrap="wrap">
+                            <Typography variant="body2" fontWeight={700} sx={{ fontSize: '0.78rem', lineHeight: 1.2 }}>
+                              {raiserName}
+                            </Typography>
+                            {raiserRole && (
+                              <Chip
+                                label={raiserRole}
+                                size="small"
+                                sx={{
+                                  height: 16,
+                                  fontSize: '9.5px',
+                                  fontWeight: 700,
+                                  bgcolor: roleBg,
+                                  color: '#fff',
+                                  '& .MuiChip-label': { px: 0.6 },
+                                }}
+                              />
+                            )}
+                          </Stack>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.71rem', lineHeight: 1.25 }}>
+                            {[
+                              raiserId ? `PF: ${raiserId}` : '',
+                              raiserDesignation && raiserDesignation.toLowerCase() !== 'officer' ? raiserDesignation : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' • ') || '-'}
+                          </Typography>
+                          {raiserOffice && (
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.69rem', lineHeight: 1.2 }}>
+                              {raiserOffice}
+                            </Typography>
+                          )}
+                        </Box>
+                      </Stack>
+                    </Tooltip>
                   </TableCell>
                   <TableCell>{row.customerName || '-'}</TableCell>
                   <TableCell>{row.accountNo || '-'}</TableCell>
@@ -398,7 +485,8 @@ const ManageHelpDesk = () => {
                     </Stack>
                   </TableCell>
                 </TableRow>
-              ))
+                );
+              })
             )}
           </TableBody>
         </Table>
@@ -445,8 +533,9 @@ const ManageHelpDesk = () => {
         maxWidth="md"
       >
         <ManageHelpDeskForm
-          ticketData={ticketData}
-          onSuccess={() => {
+          details={ticketData}
+          isEdit={Boolean(ticketData)}
+          onRefresh={() => {
             handleClose();
             fetchAllTicketsData();
           }}
@@ -459,10 +548,9 @@ const ManageHelpDesk = () => {
         <ApplicationQueryModal
           open={Boolean(selectedTicketForChat)}
           onClose={() => setSelectedTicketForChat(null)}
-          applicationData={{
-            applicationId: selectedTicketForChat.id,
-            customerName: selectedTicketForChat.customerName,
-          }}
+          applicationId={selectedTicketForChat.applicationNo || selectedTicketForChat.applicationId || selectedTicketForChat.id}
+          customerDetails={selectedTicketForChat}
+          onRefresh={fetchAllTicketsData}
         />
       )}
 

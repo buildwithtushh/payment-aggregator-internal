@@ -61,14 +61,19 @@ def get_uat_user(identifier: Optional[str] = None, role: Optional[str] = None) -
 
 
 def get_uat_roles_summary() -> List[Dict[str, str]]:
-    """Returns lightweight role selector options for the login screen in UAT/DEV mode."""
+    """Returns role selector options with hierarchy grouping for the login screen in UAT/DEV mode."""
     return [
         {
             "role": str(item.get("role", "")),
+            "group": str(item.get("group", "")),
             "label": str(item.get("label", item.get("role", ""))),
             "pfId": str(item.get("pfId", "")),
             "color": str(item.get("color", "#004990")),
             "title": str(item.get("title", item.get("name", ""))),
+            "name": str(item.get("name", item.get("title", ""))),
+            "zoneName": str(item.get("zone_name", "")),
+            "regionName": str(item.get("region_name", "")),
+            "branchName": str(item.get("branch_name", "")),
         }
         for item in load_uat_users()
         if item.get("showInQuickSelect", True) is not False

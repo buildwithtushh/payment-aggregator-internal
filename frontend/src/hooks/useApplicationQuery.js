@@ -3,6 +3,8 @@ import HelpdeskServices from '&src/services/helpdesk';
 import applicationServices from '&src/services/applications';
 import useStatusWiseAlert from '&src/components/feedback/ToastNotifications/useStatusWiseAlert';
 import useQueryWebSocket from '&src/hooks/useQueryWebSocket';
+import { getCurrentUserIdentity } from '&src/utils/auth';
+import { formatSenderLabel } from '&src/utils/queryChat';
 
 /**
  * Custom hook encapsulating query fetching, message composition,
@@ -11,17 +13,10 @@ import useQueryWebSocket from '&src/hooks/useQueryWebSocket';
 export const useApplicationQuery = ({ open, applicationId, customerDetails, onRefresh }) => {
   const { errorNotification, successNotification } = useStatusWiseAlert();
 
-  const userDetails = (() => {
-    try {
-      return JSON.parse(sessionStorage.getItem('userDetails') || '{}');
-    } catch {
-      return {};
-    }
-  })();
-
-  const currentRole = userDetails.role || sessionStorage.getItem('role') || 'CO';
-  const currentUserId = userDetails.employeeId || userDetails.pfNumber || 'User';
-  const currentUserName = userDetails.userName || userDetails.name || `${currentRole} Official`;
+  const currentUserIdentity = getCurrentUserIdentity();
+  const currentRole = currentUserIdentity.role;
+  const currentUserId = currentUserIdentity.pfId || 'User';
+  const currentUserName = currentUserIdentity.name;
 
   const [queries, setQueries] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -44,20 +39,41 @@ export const useApplicationQuery = ({ open, applicationId, customerDetails, onRe
   const [searchQuery, setSearchQuery] = useState('');
 
   const chatEndRef = useRef(null);
+  const selectedQueryIdRef = useRef(null);
+
+  useEffect(() => {
+    selectedQueryIdRef.current = selectedQuery?.id ?? selectedQuery?.ticketId ?? null;
+  }, [selectedQuery]);
+
+  // Reset modal view state when closed or switching applications
+  useEffect(() => {
+    if (!open) {
+      setSelectedQuery(null);
+      setActiveTab('list');
+      setSearchQuery('');
+      setReplyText('');
+      setReplyAttachments([]);
+    }
+  }, [open, applicationId]);
 
   // Fetch queries for this application
   const fetchQueries = useCallback(async () => {
     if (!applicationId) return;
     try {
       setLoading(true);
-      const res = await HelpdeskServices.getTicketsByApplication(applicationId);
-      const data = res?.data?.data || res?.data || [];
+      const res = await HelpdeskServices.getTicketsByApplication(applicationId, { bypassCache: true });
+      const data = res?.data?.tickets || res?.data?.data || res?.data || [];
       const list = Array.isArray(data) ? data : [];
       setQueries(list);
 
-      // If a query was selected, refresh it
-      if (selectedQuery) {
-        const updated = list.find((q) => q.ticketId === selectedQuery.ticketId || q.id === selectedQuery.id);
+      // If a query was selected, refresh it without triggering a fetchQueries dependency loop
+      const activeId = selectedQueryIdRef.current;
+      if (activeId !== null && activeId !== undefined) {
+        const updated = list.find(
+          (q) =>
+            (q.id !== undefined && q.id !== null && String(q.id) === String(activeId)) ||
+            (q.ticketId !== undefined && q.ticketId !== null && String(q.ticketId) === String(activeId))
+        );
         if (updated) setSelectedQuery(updated);
       }
     } catch (err) {
@@ -65,7 +81,7 @@ export const useApplicationQuery = ({ open, applicationId, customerDetails, onRe
     } finally {
       setLoading(false);
     }
-  }, [applicationId, selectedQuery]);
+  }, [applicationId]);
 
   useEffect(() => {
     if (open && applicationId) {
@@ -75,8 +91,10 @@ export const useApplicationQuery = ({ open, applicationId, customerDetails, onRe
 
   // Live WebSocket subscription
   useQueryWebSocket(applicationId, () => {
-    fetchQueries();
-  });
+    if (open && applicationId) {
+      fetchQueries();
+    }
+  }, Boolean(open && applicationId));
 
   // Handle file upload
   const handleFileUpload = async (file) => {
@@ -111,17 +129,32 @@ export const useApplicationQuery = ({ open, applicationId, customerDetails, onRe
         fullMessage = `${fullMessage} ${attachStr}`;
       }
 
+      const identity = getCurrentUserIdentity();
+      const senderHeader = formatSenderLabel(identity, true);
+      const initialChat = `${senderHeader}: ${fullMessage}`;
+
       const payload = {
         applicationId,
+        applicationNo: applicationId,
+        ticketName: newSubject.trim(),
         subject: newSubject.trim(),
+        description: fullMessage,
         message: fullMessage,
         priority: newPriority,
         targetOffice: newTargetOffice,
-        senderRole: currentRole,
-        senderName: currentUserName,
-        senderId: currentUserId,
+        senderRole: identity.role,
+        senderName: identity.name,
+        senderId: identity.pfId || currentUserId,
         status: 'Open',
-        comments: `${currentUserName} (${currentRole}): ${fullMessage}`,
+        chats: initialChat,
+        comments: initialChat,
+        customerName: customerDetails?.customerName || 'Customer',
+        branchName: customerDetails?.branchName || undefined,
+        regionName: customerDetails?.regionName || undefined,
+        zoneName: customerDetails?.zoneName || undefined,
+        accountNo: customerDetails?.accountNo || undefined,
+        customerEmail: customerDetails?.email || customerDetails?.customerEmail || undefined,
+        customerMobileNo: customerDetails?.mobileNo || customerDetails?.customerMobileNo || undefined,
       };
 
       await HelpdeskServices.createTicket(payload);
@@ -130,10 +163,14 @@ export const useApplicationQuery = ({ open, applicationId, customerDetails, onRe
       setNewMessage('');
       setNewAttachments([]);
       setActiveTab('list');
-      fetchQueries();
+      await fetchQueries();
       if (onRefresh) onRefresh();
     } catch (err) {
-      errorNotification(err?.response?.data?.message || 'Failed to raise query.');
+      errorNotification(
+        err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          'Failed to raise query.'
+      );
     } finally {
       setSubmittingQuery(false);
     }
@@ -150,21 +187,28 @@ export const useApplicationQuery = ({ open, applicationId, customerDetails, onRe
         msg = `${msg} ${attachStr}`;
       }
 
-      const existingComments = selectedQuery.comments || '';
-      const newEntry = `${currentUserName} (${currentRole}): ${msg}`;
-      const updatedComments = existingComments ? `${existingComments} | ${newEntry}` : newEntry;
-
-      const ticketId = selectedQuery.ticketId || selectedQuery.id;
-      await HelpdeskServices.updateTicket(ticketId, {
-        comments: updatedComments,
+      const ticketId = selectedQuery.id ?? selectedQuery.ticketId;
+      const identity = getCurrentUserIdentity();
+      const senderLabel = formatSenderLabel(identity, true);
+      await HelpdeskServices.addTicketComment(ticketId, {
+        comment: msg,
+        senderLabel,
+        senderName: identity.name,
+        senderRole: identity.role,
+        senderId: identity.pfId,
         status: selectedQuery.status === 'Resolved' ? 'Open' : selectedQuery.status,
       });
 
       setReplyText('');
       setReplyAttachments([]);
-      fetchQueries();
+      await fetchQueries();
+      if (onRefresh) onRefresh();
     } catch (err) {
-      errorNotification('Failed to send reply.');
+      errorNotification(
+        err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          'Failed to send reply.'
+      );
     } finally {
       setSendingReply(false);
     }
@@ -174,23 +218,67 @@ export const useApplicationQuery = ({ open, applicationId, customerDetails, onRe
   const handleUpdateStatus = async (newStatus) => {
     if (!selectedQuery) return;
     try {
-      const ticketId = selectedQuery.ticketId || selectedQuery.id;
+      const ticketId = selectedQuery.id ?? selectedQuery.ticketId;
       await HelpdeskServices.updateTicket(ticketId, { status: newStatus });
       successNotification(`Query marked as ${newStatus}.`);
-      fetchQueries();
+      await fetchQueries();
       if (onRefresh) onRefresh();
     } catch (err) {
-      errorNotification('Failed to update query status.');
+      errorNotification(
+        err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          'Failed to update query status.'
+      );
     }
   };
+
+  // Open a query thread and immediately mark it read if targeted at current user's role
+  const handleSelectQuery = useCallback(async (ticket) => {
+    if (!ticket) {
+      setSelectedQuery(null);
+      return;
+    }
+    setSelectedQuery(ticket);
+
+    const ticketId = ticket.id ?? ticket.ticketId;
+    const isClosed = ['resolved', 'closed'].includes(String(ticket.status || '').toLowerCase());
+    const myRole = String(currentRole || '').toUpperCase().trim() === 'ADMIN' ? 'CO' : String(currentRole || '').toUpperCase().trim();
+    const pendingRole = String(ticket.pendingForRole || ticket.targetOffice || '').toUpperCase().trim() === 'ADMIN'
+      ? 'CO'
+      : String(ticket.pendingForRole || ticket.targetOffice || '').toUpperCase().trim();
+
+    if (!ticketId || isClosed || ticket.isReadByTarget) return;
+    if (pendingRole && pendingRole !== myRole) return;
+
+    // Optimistic local read update
+    setQueries((prev) =>
+      prev.map((q) =>
+        String(q.id ?? q.ticketId) === String(ticketId)
+          ? { ...q, isReadByTarget: true }
+          : q
+      )
+    );
+    setSelectedQuery((prev) => (prev ? { ...prev, isReadByTarget: true } : prev));
+
+    try {
+      await HelpdeskServices.markTicketRead(ticketId);
+      if (onRefresh) onRefresh();
+    } catch (err) {
+      console.debug('Mark read note:', err);
+    }
+  }, [currentRole, onRefresh]);
 
   const filteredQueries = queries.filter((q) => {
     if (!searchQuery.trim()) return true;
     const term = searchQuery.toLowerCase();
     return (
-      (q.subject || '').toLowerCase().includes(term) ||
-      (q.ticketId || '').toLowerCase().includes(term) ||
-      (q.comments || '').toLowerCase().includes(term)
+      String(q.ticketName || q.subject || '').toLowerCase().includes(term) ||
+      String(q.ticketId ?? q.id ?? '').toLowerCase().includes(term) ||
+      String(q.chats || q.comments || q.description || q.message || '').toLowerCase().includes(term) ||
+      String(q.raisedBy?.name || '').toLowerCase().includes(term) ||
+      String(q.raisedBy?.username || q.raisedByUsername || '').toLowerCase().includes(term) ||
+      String(q.raisedBy?.pfId || '').toLowerCase().includes(term) ||
+      String(q.raisedBy?.office || '').toLowerCase().includes(term)
     );
   });
 
@@ -200,6 +288,7 @@ export const useApplicationQuery = ({ open, applicationId, customerDetails, onRe
     loading,
     selectedQuery,
     setSelectedQuery,
+    handleSelectQuery,
     activeTab,
     setActiveTab,
     newSubject,
@@ -224,6 +313,7 @@ export const useApplicationQuery = ({ open, applicationId, customerDetails, onRe
     chatEndRef,
     currentRole,
     currentUserName,
+    currentUserIdentity,
     handleFileUpload,
     handleCreateQuery,
     handleSendReply,

@@ -137,14 +137,14 @@ export const MerchantEntityProfileSection = ({
             bgcolor: '#f1f5f9',
             border: '1px solid #cbd5e1',
             boxSizing: 'border-box',
-            opacity: disabled ? 0.65 : 1,
+            cursor: disabled ? 'not-allowed' : 'default',
           }}
         >
           <Button
             type="button"
             fullWidth
             disabled={disabled}
-            disableRipple={false}
+            disableRipple={disabled}
             onClick={() => handleCustomerTypeChange('existing')}
             sx={{
               flex: 1,
@@ -156,15 +156,29 @@ export const MerchantEntityProfileSection = ({
               fontSize: '0.8rem',
               whiteSpace: 'nowrap',
               border: 'none !important',
-              bgcolor: !isNewCustomer ? '#0E4F8D !important' : 'transparent !important',
-              background: !isNewCustomer ? 'linear-gradient(135deg, #0E4F8D 0%, #176FC1 100%) !important' : 'transparent !important',
-              color: !isNewCustomer ? '#ffffff !important' : '#475569 !important',
-              boxShadow: !isNewCustomer ? '0 2px 6px rgba(14, 79, 141, 0.28) !important' : 'none !important',
+              pointerEvents: disabled ? 'none' : 'auto',
+              cursor: disabled ? 'not-allowed' : 'pointer',
+              bgcolor: !isNewCustomer
+                ? disabled ? '#94a3b8 !important' : '#0E4F8D !important'
+                : 'transparent !important',
+              background: !isNewCustomer
+                ? disabled
+                  ? '#94a3b8 !important'
+                  : 'linear-gradient(135deg, #0E4F8D 0%, #176FC1 100%) !important'
+                : 'transparent !important',
+              color: !isNewCustomer
+                ? '#ffffff !important'
+                : disabled ? '#94a3b8 !important' : '#475569 !important',
+              boxShadow: !isNewCustomer && !disabled
+                ? '0 2px 6px rgba(14, 79, 141, 0.28) !important'
+                : 'none !important',
               transition: 'all 0.2s ease',
-              '&:hover': {
-                bgcolor: !isNewCustomer ? '#0E4F8D !important' : 'rgba(255, 255, 255, 0.7) !important',
-                color: !isNewCustomer ? '#ffffff !important' : '#0E4F8D !important',
-              },
+              '&:hover': disabled
+                ? {}
+                : {
+                    bgcolor: !isNewCustomer ? '#0E4F8D !important' : 'rgba(255, 255, 255, 0.7) !important',
+                    color: !isNewCustomer ? '#ffffff !important' : '#0E4F8D !important',
+                  },
             }}
           >
             Existing Customer
@@ -173,7 +187,7 @@ export const MerchantEntityProfileSection = ({
             type="button"
             fullWidth
             disabled={disabled}
-            disableRipple={false}
+            disableRipple={disabled}
             onClick={() => handleCustomerTypeChange('new')}
             sx={{
               flex: 1,
@@ -185,15 +199,29 @@ export const MerchantEntityProfileSection = ({
               fontSize: '0.8rem',
               whiteSpace: 'nowrap',
               border: 'none !important',
-              bgcolor: isNewCustomer ? '#0E4F8D !important' : 'transparent !important',
-              background: isNewCustomer ? 'linear-gradient(135deg, #0E4F8D 0%, #176FC1 100%) !important' : 'transparent !important',
-              color: isNewCustomer ? '#ffffff !important' : '#475569 !important',
-              boxShadow: isNewCustomer ? '0 2px 6px rgba(14, 79, 141, 0.28) !important' : 'none !important',
+              pointerEvents: disabled ? 'none' : 'auto',
+              cursor: disabled ? 'not-allowed' : 'pointer',
+              bgcolor: isNewCustomer
+                ? disabled ? '#94a3b8 !important' : '#0E4F8D !important'
+                : 'transparent !important',
+              background: isNewCustomer
+                ? disabled
+                  ? '#94a3b8 !important'
+                  : 'linear-gradient(135deg, #0E4F8D 0%, #176FC1 100%) !important'
+                : 'transparent !important',
+              color: isNewCustomer
+                ? '#ffffff !important'
+                : disabled ? '#94a3b8 !important' : '#475569 !important',
+              boxShadow: isNewCustomer && !disabled
+                ? '0 2px 6px rgba(14, 79, 141, 0.28) !important'
+                : 'none !important',
               transition: 'all 0.2s ease',
-              '&:hover': {
-                bgcolor: isNewCustomer ? '#0E4F8D !important' : 'rgba(255, 255, 255, 0.7) !important',
-                color: isNewCustomer ? '#ffffff !important' : '#0E4F8D !important',
-              },
+              '&:hover': disabled
+                ? {}
+                : {
+                    bgcolor: isNewCustomer ? '#0E4F8D !important' : 'rgba(255, 255, 255, 0.7) !important',
+                    color: isNewCustomer ? '#ffffff !important' : '#0E4F8D !important',
+                  },
             }}
           >
             New Customer

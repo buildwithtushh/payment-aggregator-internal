@@ -70,6 +70,46 @@ const HelpdeskServices = {
       console.error(`Error in ${ApiUrls.ADD_HELPDESK_COMMENT(ticketId)}:`, error);
       throw error;
     }
+  },
+
+  //  Get all query tickets associated with a specific application
+  getTicketsByApplication: async (applicationId, config) => {
+    try {
+      return await getMethod(ApiUrls.GET_APPLICATION_QUERIES_SUMMARY(applicationId), config);
+    } catch (error) {
+      console.error(`Error in ${ApiUrls.GET_APPLICATION_QUERIES_SUMMARY(applicationId)}:`, error);
+      throw error;
+    }
+  },
+
+  //  Create a new query / helpdesk ticket (alias used by ApplicationQueryModal, ApplicationHelpdeskSection, ManageHelpDeskForm)
+  createTicket: async (data, config) => {
+    try {
+      return await postMethod(ApiUrls.ADD_HELPDESK, data, config);
+    } catch (error) {
+      console.error(`Error in ${ApiUrls.ADD_HELPDESK}:`, error);
+      throw error;
+    }
+  },
+
+  //  Update an existing query / helpdesk ticket
+  updateTicket: async (ticketId, data, config) => {
+    try {
+      return await putMethod(ApiUrls.UPDATE_HELPDESK(ticketId), data, config);
+    } catch (error) {
+      console.error(`Error in ${ApiUrls.UPDATE_HELPDESK(ticketId)}:`, error);
+      throw error;
+    }
+  },
+
+  //  Mark a query ticket as viewed/read by the tagged officer role
+  markTicketRead: async (ticketId, config) => {
+    try {
+      return await postMethod(ApiUrls.MARK_HELPDESK_READ(ticketId), {}, config);
+    } catch (error) {
+      console.error(`Error in ${ApiUrls.MARK_HELPDESK_READ(ticketId)}:`, error);
+      throw error;
+    }
   }
 
 };

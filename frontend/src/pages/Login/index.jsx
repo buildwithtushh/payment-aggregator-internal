@@ -261,37 +261,111 @@ const LoginModule = () => {
                     </Typography>
                   </Box>
 
-                  <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(uatRoles.length, 4)}, 1fr)`, gap: 0.8 }}>
-                    {uatRoles.map(({ role, label, pfId, color }) => {
-                      const isSelected = devRole === role;
-                      return (
-                        <Button
-                          key={role}
-                          variant={isSelected ? 'contained' : 'outlined'}
-                          size="small"
-                          onClick={() => handleRoleSelect(role, pfId)}
-                          sx={{
-                            minWidth: 'unset',
-                            height: 30,
-                            fontSize: '0.74rem',
-                            fontWeight: 800,
-                            borderRadius: '8px',
-                            textTransform: 'none',
-                            borderColor: isSelected ? color : '#cbd5e1',
-                            background: isSelected ? `${color} !important` : '#ffffff',
-                            color: isSelected ? '#ffffff !important' : '#334155',
-                            boxShadow: isSelected ? `0 4px 10px ${color}40` : 'none',
-                            '&:hover': {
-                              background: isSelected ? `${color} !important` : `${color}10`,
-                              borderColor: color,
-                            },
-                          }}
-                        >
-                          {label}
-                        </Button>
-                      );
-                    })}
-                  </Box>
+                  {(() => {
+                    const grouped = uatRoles.reduce((acc, item) => {
+                      const gName = item.group || 'UAT Accounts';
+                      if (!acc[gName]) acc[gName] = [];
+                      acc[gName].push(item);
+                      return acc;
+                    }, {});
+                    const currentPf = String(formik.values.username || '').trim();
+                    const selectedAccount =
+                      (currentPf && uatRoles.find((u) => String(u.pfId) === currentPf)) ||
+                      uatRoles.find((u) => u.role === devRole) ||
+                      null;
+                    return (
+                      <>
+                        {Object.entries(grouped).map(([groupTitle, items]) => (
+                          <Box key={groupTitle} sx={{ mt: 0.7 }}>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                display: 'block',
+                                fontSize: '0.60rem',
+                                fontWeight: 700,
+                                color: '#64748b',
+                                mb: 0.35,
+                                px: 0.25,
+                                letterSpacing: '0.2px',
+                              }}
+                            >
+                              {groupTitle}
+                            </Typography>
+                            <Box
+                              sx={{
+                                display: 'grid',
+                                gridTemplateColumns: `repeat(${Math.min(items.length, 3)}, 1fr)`,
+                                gap: 0.65,
+                              }}
+                            >
+                              {items.map(({ role, label, pfId, color, name, title, branchName }) => {
+                                const isSelected = currentPf
+                                  ? currentPf === String(pfId)
+                                  : devRole === role;
+                                const displayName = name || title || label;
+                                return (
+                                  <Button
+                                    key={pfId || `${role}-${label}`}
+                                    variant={isSelected ? 'contained' : 'outlined'}
+                                    size="small"
+                                    title={`${displayName} • PF: ${pfId}${branchName ? ` • ${branchName}` : ''}`}
+                                    onClick={() => handleRoleSelect(role, pfId)}
+                                    sx={{
+                                      minWidth: 'unset',
+                                      height: 30,
+                                      fontSize: '0.69rem',
+                                      fontWeight: 800,
+                                      borderRadius: '8px',
+                                      textTransform: 'none',
+                                      px: 0.6,
+                                      whiteSpace: 'nowrap',
+                                      borderColor: isSelected ? color : '#cbd5e1',
+                                      background: isSelected ? `${color} !important` : '#ffffff',
+                                      color: isSelected ? '#ffffff !important' : '#334155',
+                                      boxShadow: isSelected ? `0 3px 8px ${color}35` : 'none',
+                                      '&:hover': {
+                                        background: isSelected ? `${color} !important` : `${color}12`,
+                                        borderColor: color,
+                                      },
+                                    }}
+                                  >
+                                    {label}
+                                  </Button>
+                                );
+                              })}
+                            </Box>
+                          </Box>
+                        ))}
+                        {selectedAccount && (
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              display: 'block',
+                              mt: 0.85,
+                              pt: 0.6,
+                              px: 0.3,
+                              borderTop: '1px dashed rgba(0, 73, 144, 0.2)',
+                              fontSize: '0.65rem',
+                              color: '#334155',
+                              lineHeight: 1.35,
+                            }}
+                          >
+                            Selected:{' '}
+                            <Box component="span" sx={{ fontWeight: 700, color: '#004990' }}>
+                              {selectedAccount.name || selectedAccount.title || selectedAccount.label}
+                            </Box>
+                            {' • '}PF:{' '}
+                            <Box component="span" sx={{ fontWeight: 700 }}>
+                              {selectedAccount.pfId}
+                            </Box>
+                            {selectedAccount.branchName || selectedAccount.regionName || selectedAccount.zoneName
+                              ? ` • ${selectedAccount.branchName || selectedAccount.regionName || selectedAccount.zoneName}`
+                              : ''}
+                          </Typography>
+                        )}
+                      </>
+                    );
+                  })()}
                 </Box>
               )}
 

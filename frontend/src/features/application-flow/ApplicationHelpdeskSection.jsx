@@ -18,6 +18,8 @@ import {
 import TicketChatSection from '&src/components/TicketChatSection';
 import HelpdeskServices from '&src/services/helpdesk';
 import useStatusWiseAlert from '&src/components/feedback/ToastNotifications/useStatusWiseAlert';
+import { getCurrentUserIdentity } from '&src/utils/auth';
+import { formatSenderLabel } from '&src/utils/queryChat';
 
 /**
  * Collapsible Helpdesk & Audit Thread Section for Application Row.
@@ -42,11 +44,13 @@ export const ApplicationHelpdeskSection = ({
     setLoading(true);
     try {
       const res = await HelpdeskServices.getTicketsByApplication(applicationId);
-      const list = Array.isArray(res?.data?.data || res?.data) ? (res.data.data || res.data) : [];
+      const list = Array.isArray(res?.data?.tickets || res?.data?.data || res?.data)
+        ? (res.data.tickets || res.data.data || res.data)
+        : [];
       setTickets(list);
       if (onTicketCountUpdate) onTicketCountUpdate(list.length);
       if (activeTicket) {
-        const ref = list.find((t) => t.ticketId === activeTicket.ticketId || t.id === activeTicket.id);
+        const ref = list.find((t) => (t.id ?? t.ticketId) === (activeTicket.id ?? activeTicket.ticketId));
         if (ref) setActiveTicket(ref);
       }
     } catch (e) {
@@ -67,15 +71,27 @@ export const ApplicationHelpdeskSection = ({
     }
     setSubmitting(true);
     try {
-      const user = JSON.parse(sessionStorage.getItem('userDetails') || '{}');
+      const identity = getCurrentUserIdentity();
+      const senderHeader = formatSenderLabel(identity, true);
+      const initialChat = `${senderHeader}: ${newDescription.trim()}`;
       await HelpdeskServices.createTicket({
         applicationId,
+        applicationNo: applicationId,
+        ticketName: newSubject.trim(),
         subject: newSubject.trim(),
+        description: newDescription.trim(),
         message: newDescription.trim(),
-        senderRole: user.role || 'CO',
-        senderName: user.userName || user.name || 'Official',
+        senderRole: identity.role,
+        senderName: identity.name,
+        senderId: identity.pfId,
         status: 'Open',
-        comments: `${user.userName || 'Official'}: ${newDescription.trim()}`,
+        chats: initialChat,
+        comments: initialChat,
+        customerName: customerDetails?.customerName || 'Customer',
+        branchName: customerDetails?.branchName || undefined,
+        regionName: customerDetails?.regionName || undefined,
+        zoneName: customerDetails?.zoneName || undefined,
+        accountNo: customerDetails?.accountNo || undefined,
       });
       successNotification('Query ticket created.');
       setNewSubject('');
@@ -83,7 +99,11 @@ export const ApplicationHelpdeskSection = ({
       setShowCreate(false);
       fetchTickets();
     } catch (err) {
-      errorNotification('Failed to create ticket.');
+      errorNotification(
+        err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          'Failed to create ticket.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -136,15 +156,14 @@ export const ApplicationHelpdeskSection = ({
                 <ArrowBack fontSize="small" />
               </IconButton>
               <Typography variant="subtitle2" fontWeight={700}>
-                {activeTicket.subject || 'Ticket Conversation'}
+                {activeTicket.subject || activeTicket.ticketName || 'Ticket Conversation'}
               </Typography>
             </Box>
             <Chip label={activeTicket.status || 'Open'} size="small" color="primary" />
           </Box>
           <TicketChatSection
-            comments={activeTicket.comments || activeTicket.message}
-            currentRole="CO"
-            currentUserName="Official"
+            ticketData={activeTicket}
+            openMessegner
           />
         </Box>
       ) : (
@@ -160,7 +179,7 @@ export const ApplicationHelpdeskSection = ({
             {tickets.map((t) => (
               <Chip
                 key={t.ticketId || t.id}
-                label={t.subject || 'Query'}
+                label={t.subject || t.ticketName || 'Query'}
                 size="small"
                 onClick={() => setActiveTicket(t)}
                 sx={{ cursor: 'pointer', fontWeight: 600 }}

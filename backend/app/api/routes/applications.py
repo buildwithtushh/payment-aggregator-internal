@@ -225,21 +225,21 @@ def _apply_role_scope(
     ).upper().strip()
 
     if effective_role == "BO":
-        eff_branch = branchId or getattr(current_user, "Locationid", None) or getattr(current_user, "branchId", None) or getattr(current_user, "BranchId", None)
+        eff_branch = getattr(current_user, "Locationid", None) or getattr(current_user, "branchId", None) or getattr(current_user, "BranchId", None) or branchId
         if eff_branch and str(eff_branch).strip() not in ("all", "0", "00000", "undefined", "null", ""):
             try:
                 query = query.filter(ApplicationsInDB.branchId == int(eff_branch))
             except ValueError:
                 pass
     elif effective_role == "RO":
-        eff_region = regionId or getattr(current_user, "RegionId", None) or getattr(current_user, "regionId", None) or getattr(current_user, "Region_Id", None)
+        eff_region = getattr(current_user, "RegionId", None) or getattr(current_user, "regionId", None) or getattr(current_user, "Region_Id", None) or regionId
         if eff_region and str(eff_region).strip() not in ("all", "0", "00000", "undefined", "null", ""):
             try:
                 query = query.filter(ApplicationsInDB.regionId == int(eff_region))
             except ValueError:
                 pass
     elif effective_role == "ZO":
-        eff_zone = zoneId or getattr(current_user, "ZoneId", None) or getattr(current_user, "zoneId", None) or getattr(current_user, "Zone_Id", None)
+        eff_zone = getattr(current_user, "ZoneId", None) or getattr(current_user, "zoneId", None) or getattr(current_user, "Zone_Id", None) or zoneId
         if eff_zone and str(eff_zone).strip() not in ("all", "0", "00000", "undefined", "null", ""):
             try:
                 query = query.filter(ApplicationsInDB.zoneId == int(eff_zone))
@@ -463,8 +463,91 @@ def get_all_application(
             excel_file,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
-        response.headers["Content-Disposition"] = "attachment; filename=applications_report.xlsx"
+        response.headers["Content-Disposition"] = 'attachment; filename="applications_report.xlsx"'
         return response
+
+    def _attach_query_counts(app_list):
+        serialized_list = [serialize_application(a) for a in app_list]
+        if not serialized_list:
+            return serialized_list
+        app_ids = [a.get("applicationId") for a in serialized_list if a.get("applicationId") is not None]
+        if not app_ids:
+            return serialized_list
+        try:
+            from app.model.models import HelpDesk
+            raw_viewer_role = str(
+                getattr(current_user, "role", "")
+                or getattr(current_user, "LocationType", "")
+                or ""
+            ).upper().strip()
+            viewer_role = "CO" if raw_viewer_role == "ADMIN" else raw_viewer_role
+
+            tickets = (
+                db.query(
+                    HelpDesk.applicationNo,
+                    HelpDesk.status,
+                    HelpDesk.targetOffice,
+                    HelpDesk.pendingForRole,
+                    HelpDesk.isReadByTarget,
+                    HelpDesk.raisedByName,
+                    HelpDesk.raisedByUsername,
+                    HelpDesk.raisedByRole,
+                    HelpDesk.raisedById,
+                    HelpDesk.raisedByOffice,
+                    HelpDesk.lastReplyByRole,
+                    HelpDesk.createdAt,
+                )
+                .filter(HelpDesk.applicationNo.in_(app_ids))
+                .order_by(HelpDesk.createdAt.desc())
+                .all()
+            )
+            stats = {}
+            for t in tickets:
+                aid = t.applicationNo
+                if aid not in stats:
+                    stats[aid] = {
+                        "open": 0,
+                        "total": 0,
+                        "unreadByRole": {"CO": 0, "RO": 0, "ZO": 0, "BO": 0},
+                        "latest": {
+                            "name": t.raisedByName or "",
+                            "username": t.raisedByUsername or "",
+                            "role": t.raisedByRole or "",
+                            "pfId": t.raisedById or "",
+                            "office": t.raisedByOffice or "",
+                        } if (t.raisedByName or t.raisedById) else None,
+                    }
+                stats[aid]["total"] += 1
+                is_closed = str(t.status or "").lower() in ["resolved", "closed"]
+                if not is_closed:
+                    stats[aid]["open"] += 1
+                    # Determine which role is tagged to read/act next
+                    if t.pendingForRole:
+                        target_r = str(t.pendingForRole).upper().strip()
+                    elif t.lastReplyByRole:
+                        raiser_r = str(t.raisedByRole or "").upper().strip()
+                        replier_r = str(t.lastReplyByRole or "").upper().strip()
+                        target_r = str(t.targetOffice or "CO").upper().strip() if replier_r == raiser_r else (raiser_r or "BO")
+                    else:
+                        target_r = str(t.targetOffice or "CO").upper().strip()
+                    if target_r == "ADMIN":
+                        target_r = "CO"
+                    if not bool(t.isReadByTarget):
+                        stats[aid]["unreadByRole"][target_r] = stats[aid]["unreadByRole"].get(target_r, 0) + 1
+
+            for item in serialized_list:
+                s = stats.get(item.get("applicationId"))
+                unread_map = s["unreadByRole"] if s else {"CO": 0, "RO": 0, "ZO": 0, "BO": 0}
+                my_unread = unread_map.get(viewer_role, 0) if viewer_role else 0
+                item["openQueryCount"] = s["open"] if s else 0
+                item["totalQueryCount"] = s["total"] if s else 0
+                item["unreadByRole"] = unread_map
+                item["unreadQueryCount"] = my_unread
+                item["queryCount"] = my_unread
+                item["latestQueryBy"] = s["latest"] if s else None
+        except Exception as _qe:
+            print(f"[APPLICATIONS] Query count attachment note: {_qe}")
+        return serialized_list
 
     if page is not None and pageSize is not None:
         safe_page = max(1, page)
@@ -474,9 +557,9 @@ def get_all_application(
         sliced_applications = new_applications[start:end]
         return {
             "totalRecords": total_records,
-            "data": [serialize_application(a) for a in sliced_applications]
+            "data": _attach_query_counts(sliced_applications)
         }
-    return [serialize_application(a) for a in new_applications]
+    return _attach_query_counts(new_applications)
 
 def check_application_not_rejected(application_id: int, db: Session):
     app = db.query(ApplicationsInDB).filter(and_(ApplicationsInDB.applicationId == application_id, or_(ApplicationsInDB.isDeleted == False, ApplicationsInDB.isDeleted.is_(None)))).first()

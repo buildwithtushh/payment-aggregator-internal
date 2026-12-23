@@ -265,6 +265,28 @@ class HelpDesk(Base):
     changedFields = Column(Text, nullable=True) # JSON of fields modified or clarifications made
     targetOffice = Column(String(50), default="BO", nullable=True) # 'BO', 'RO', 'ZO', 'CO'
     queryType = Column(String(100), default="APPLICATION_QUERY", nullable=True)
+    # Officer who raised the query
+    raisedById = Column(String(100), nullable=True)
+    raisedByUsername = Column(String(100), nullable=True)
+    raisedByName = Column(String(255), nullable=True)
+    raisedByRole = Column(String(50), nullable=True)
+    raisedByDesignation = Column(String(255), nullable=True)
+    raisedByDepartment = Column(String(255), nullable=True)
+    raisedByOffice = Column(String(255), nullable=True)
+    raisedByEmail = Column(String(255), nullable=True)
+    raisedByPhone = Column(String(50), nullable=True)
+    # Officer who last replied
+    lastReplyById = Column(String(100), nullable=True)
+    lastReplyByUsername = Column(String(100), nullable=True)
+    lastReplyByName = Column(String(255), nullable=True)
+    lastReplyByRole = Column(String(50), nullable=True)
+    lastReplyAt = Column(DateTime, nullable=True)
+    # Targeted badge & read-receipt tracking
+    pendingForRole = Column(String(50), nullable=True)
+    isReadByTarget = Column(Boolean, default=False, nullable=True)
+    readByUserId = Column(String(100), nullable=True)
+    readByName = Column(String(255), nullable=True)
+    readAt = Column(DateTime, nullable=True)
 
 class EmployeeInDB(Base):
     """

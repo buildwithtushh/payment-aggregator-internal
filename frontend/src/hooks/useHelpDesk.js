@@ -102,7 +102,9 @@ export default function useHelpDesk() {
   }, [ticketData, fetchAllTicketsData, errorNotification, successNotification]);
 
   const handleExportExcel = useCallback(() => {
-    const list = Array.isArray(allTicketsDetails?.data)
+    const list = Array.isArray(allTicketsDetails?.ticketsList)
+      ? allTicketsDetails.ticketsList
+      : Array.isArray(allTicketsDetails?.data)
       ? allTicketsDetails.data
       : Array.isArray(allTicketsDetails)
       ? allTicketsDetails
@@ -126,7 +128,9 @@ export default function useHelpDesk() {
   }, [allTicketsDetails, errorNotification, successNotification]);
 
   const ticketsList = useMemo(() => {
-    return Array.isArray(allTicketsDetails?.data) ? allTicketsDetails.data : [];
+    if (Array.isArray(allTicketsDetails?.ticketsList)) return allTicketsDetails.ticketsList;
+    if (Array.isArray(allTicketsDetails?.data)) return allTicketsDetails.data;
+    return Array.isArray(allTicketsDetails) ? allTicketsDetails : [];
   }, [allTicketsDetails]);
 
   const kpiStats = useMemo(() => {
@@ -161,11 +165,17 @@ export default function useHelpDesk() {
         !q ||
         (item.ticketName || '').toLowerCase().includes(q) ||
         (item.customerName || '').toLowerCase().includes(q) ||
-        (item.accountNo || '').includes(q) ||
+        String(item.accountNo || '').includes(q) ||
         (item.branchName || '').toLowerCase().includes(q) ||
         (item.regionName || '').toLowerCase().includes(q) ||
         (item.zoneName || '').toLowerCase().includes(q) ||
         (item.description || '').toLowerCase().includes(q) ||
+        String(item.raisedByName || item.raisedBy?.name || '').toLowerCase().includes(q) ||
+        String(item.raisedById || item.raisedBy?.pfId || '').toLowerCase().includes(q) ||
+        String(item.raisedByRole || item.raisedBy?.role || '').toLowerCase().includes(q) ||
+        String(item.raisedByOffice || item.raisedBy?.office || '').toLowerCase().includes(q) ||
+        String(item.raisedByDesignation || item.raisedBy?.designation || '').toLowerCase().includes(q) ||
+        String(item.raisedByEmail || item.raisedBy?.email || '').toLowerCase().includes(q) ||
         String(item.id || '').toLowerCase().includes(q);
 
       if (!matchesSearch) return false;

@@ -5,6 +5,8 @@ import applicationServices from '&src/services/applications';
 import HelpdeskServices from '&src/services/helpdesk';
 import { helpDeskFormSchema } from '&src/utils/validationSchemas';
 import useStatusWiseAlert from '&src/components/feedback/ToastNotifications/useStatusWiseAlert';
+import { getCurrentUserIdentity } from '&src/utils/auth';
+import { formatSenderLabel } from '&src/utils/queryChat';
 
 /**
  * Custom hook encapsulating helpdesk ticket creation, editing,
@@ -18,16 +20,9 @@ export const useManageHelpDeskForm = ({ details, isEdit = false, onClose, onRefr
   const [newComment, setNewComment] = useState('');
   const [sendingComment, setSendingComment] = useState(false);
 
-  const userDetails = (() => {
-    try {
-      return JSON.parse(sessionStorage.getItem('userDetails') || '{}');
-    } catch {
-      return {};
-    }
-  })();
-
-  const currentRole = userDetails.role || sessionStorage.getItem('role') || 'CO';
-  const currentUserName = userDetails.userName || userDetails.name || `${currentRole} Official`;
+  const currentUserIdentity = getCurrentUserIdentity();
+  const currentRole = currentUserIdentity.role;
+  const currentUserName = currentUserIdentity.name;
 
   const formik = useFormik({
     initialValues: details ? { ...HELP_DESK_FORM_VALUES, ...details } : HELP_DESK_FORM_VALUES,
@@ -36,11 +31,13 @@ export const useManageHelpDeskForm = ({ details, isEdit = false, onClose, onRefr
     onSubmit: async (values) => {
       setLoading(true);
       try {
+        const identity = getCurrentUserIdentity();
         const payload = {
           ...values,
           attachments: JSON.stringify(fileList),
-          senderRole: currentRole,
-          senderName: currentUserName,
+          senderRole: identity.role,
+          senderName: identity.name,
+          senderId: identity.pfId,
         };
 
         if (isEdit && (details?.ticketId || details?.id)) {
@@ -55,7 +52,11 @@ export const useManageHelpDeskForm = ({ details, isEdit = false, onClose, onRefr
         if (onClose) onClose();
         if (onRefresh) onRefresh();
       } catch (err) {
-        errorNotification(err?.response?.data?.message || 'Failed to save ticket.');
+        errorNotification(
+          err?.response?.data?.detail ||
+            err?.response?.data?.message ||
+            'Failed to save ticket.'
+        );
       } finally {
         setLoading(false);
       }
@@ -105,20 +106,26 @@ export const useManageHelpDeskForm = ({ details, isEdit = false, onClose, onRefr
 
   // Add comment to ticket
   const handleAddComment = async () => {
-    if (!newComment.trim() || !details?.ticketId) return;
+    const id = details?.id ?? details?.ticketId;
+    if (!newComment.trim() || !id) return;
     setSendingComment(true);
     try {
-      const existing = formik.values.comments || '';
-      const entry = `${currentUserName} (${currentRole}): ${newComment.trim()}`;
+      const existing = formik.values.chats || formik.values.comments || '';
+      const identity = getCurrentUserIdentity();
+      const entry = `${formatSenderLabel(identity, true)}: ${newComment.trim()}`;
       const updated = existing ? `${existing} | ${entry}` : entry;
 
-      const id = details.ticketId || details.id;
-      await HelpdeskServices.updateTicket(id, { comments: updated });
+      await HelpdeskServices.updateTicket(id, { chats: updated, comments: updated });
+      formik.setFieldValue('chats', updated);
       formik.setFieldValue('comments', updated);
       setNewComment('');
       successNotification('Message sent.');
     } catch (err) {
-      errorNotification('Failed to send message.');
+      errorNotification(
+        err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          'Failed to send message.'
+      );
     } finally {
       setSendingComment(false);
     }

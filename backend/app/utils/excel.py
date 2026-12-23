@@ -4,10 +4,22 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
+ILLEGAL_XML_CHARS_RE = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]")
+EXCEL_MAX_CELL_LENGTH = 32767
+
+
+def _sanitize_excel_value(val):
+    if isinstance(val, str):
+        cleaned = ILLEGAL_XML_CHARS_RE.sub("", val)
+        return cleaned[:EXCEL_MAX_CELL_LENGTH] if len(cleaned) > EXCEL_MAX_CELL_LENGTH else cleaned
+    return val
+
+
 def generate_excel_workbook(headers, rows, sheet_name="Report", title="Report", filters=None):
     wb = Workbook()
     ws = wb.active
-    ws.title = sheet_name
+    safe_sheet = re.sub(r'[\\/?*\[\]:]', ' ', str(sheet_name or "Report")).strip().strip("'")[:31] or "Report"
+    ws.title = safe_sheet
 
     # Styles
     title_font = Font(name="Calibri", size=16, bold=True, color="1F4E79")
@@ -19,7 +31,7 @@ def generate_excel_workbook(headers, rows, sheet_name="Report", title="Report", 
     current_row = 1
 
     # Title
-    ws.cell(row=current_row, column=1, value=title).font = title_font
+    ws.cell(row=current_row, column=1, value=_sanitize_excel_value(title)).font = title_font
     current_row += 2
 
     # Filters (if any)
@@ -29,13 +41,13 @@ def generate_excel_workbook(headers, rows, sheet_name="Report", title="Report", 
         current_row += 1
         for k, v in filters.items():
             if v is not None and v != "":
-                ws.cell(row=current_row, column=1, value=f"{k}: {v}").font = filter_font
+                ws.cell(row=current_row, column=1, value=_sanitize_excel_value(f"{k}: {v}")).font = filter_font
                 current_row += 1
         current_row += 1
 
     # Headers
     for col_idx, header in enumerate(headers, 1):
-        cell = ws.cell(row=current_row, column=col_idx, value=header)
+        cell = ws.cell(row=current_row, column=col_idx, value=_sanitize_excel_value(header))
         cell.font = header_font
         cell.fill = header_fill
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
@@ -47,7 +59,7 @@ def generate_excel_workbook(headers, rows, sheet_name="Report", title="Report", 
     # Rows
     for row_data in rows:
         for col_idx, val in enumerate(row_data, 1):
-            cell = ws.cell(row=current_row, column=col_idx, value=val)
+            cell = ws.cell(row=current_row, column=col_idx, value=_sanitize_excel_value(val))
             cell.border = thin_border
             if isinstance(val, (int, float)):
                 cell.alignment = Alignment(horizontal="right", vertical="center")

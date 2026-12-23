@@ -79,6 +79,7 @@ export const ApplicationFlowTable = ({
     handleCloseActionMenu,
     queryModalOpen,
     selectedQueryApp,
+    queryBadgeMap,
     handleOpenQueryModal,
     handleCloseQueryModal,
     generatePO,
@@ -176,6 +177,7 @@ export const ApplicationFlowTable = ({
                   onOpenReject={handleOpenRejectModal}
                   onOpenQuery={handleOpenQueryModal}
                   onOpenActionMenu={handleOpenActionMenu}
+                  queryBadge={queryBadgeMap[String(customer.applicationId)]}
                 />
               ))
             ) : (

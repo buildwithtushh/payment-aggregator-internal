@@ -1,9 +1,15 @@
-import { message } from "&src/assets";
-import { isBO, isCO, user_role } from "&src/constants/PaymentAggregratorConstant";
+import { getCurrentUserIdentity } from "&src/utils/auth";
+import {
+    parseChatMessages,
+    formatSenderLabel,
+    getInitials,
+    getRoleColor,
+    isMessageFromCurrentUser,
+} from "&src/utils/queryChat";
 import HelpdeskServices from "&src/services/helpdesk";
 import SendIcon from "@mui/icons-material/Send";
 import AttachFileRounded from "@mui/icons-material/AttachFileRounded";
-import { Box, IconButton, Paper, TextField, Typography, Tooltip, CircularProgress } from "@mui/material";
+import { Avatar, Box, Chip, IconButton, Paper, Stack, TextField, Typography, Tooltip, CircularProgress } from "@mui/material";
 import applicationServices from "&src/services/applications";
 import { useEffect, useRef, useState } from "react";
 
@@ -13,7 +19,7 @@ const renderMessageContent = (text, isCurrentUser) => {
     const attachmentRegex = /\[Attachment:\s*([^\]]+)\]\(([^)]+)\)/;
     const match = text.match(attachmentRegex);
     if (!match) {
-        return <Typography sx={{ fontSize: "14px", lineHeight: 1.4 }}>{text}</Typography>;
+        return <Typography sx={{ fontSize: "13.5px", lineHeight: 1.45, whiteSpace: "pre-line", wordBreak: "break-word" }}>{text}</Typography>;
     }
     const cleanText = text.replace(attachmentRegex, "").trim();
     const fileName = match[1];
@@ -22,7 +28,7 @@ const renderMessageContent = (text, isCurrentUser) => {
     return (
         <Box>
             {cleanText && (
-                <Typography sx={{ fontSize: "14px", lineHeight: 1.4, mb: 0.8 }}>
+                <Typography sx={{ fontSize: "13.5px", lineHeight: 1.45, mb: 0.8, whiteSpace: "pre-line", wordBreak: "break-word" }}>
                     {cleanText}
                 </Typography>
             )}
@@ -49,78 +55,27 @@ const renderMessageContent = (text, isCurrentUser) => {
                     },
                 }}
             >
-                 {fileName}
+                {fileName}
             </Box>
         </Box>
     );
 };
 
-// ---------- FIXED PARSE FUNCTION ----------
-const parseChatString = (chatStr) => {
-    if (!chatStr) return [];
-
-    return chatStr
-        .split("|")
-        .map((c) => c.trim())
-        .filter((c) => c !== "") // IMPORTANT FIX: remove empty segments
-        .map((c) => {
-            if (c.startsWith("Branch:")) {
-                return {
-                    role: "BO",
-                    senderLabel: "Branch Office",
-                    msg: c.replace("Branch:", "").trim(),
-                };
-            }
-
-            if (c.startsWith("CO:") || c.startsWith("Central Office:")) {
-                return {
-                    role: "CO",
-                    senderLabel: "Central Office",
-                    msg: c.replace("CO:", "").replace("Central Office:", "").trim(),
-                };
-            }
-
-            // fallback for RO / ZO / others
-            const [label, ...rest] = c.split(":");
-            return {
-                role: label || "Unknown",
-                senderLabel: label || "Unknown",
-                msg: rest.join(":").trim(),
-            };
-        });
-};
-
-
-// ---------- FIXED PIPE STRING GENERATOR ----------
 const convertToPipeString = (messages) => {
     return messages
-        .filter((m) => m.senderLabel && m.msg) // PREVENT ": msg"
-        .map((m) => `${m.senderLabel}: ${m.msg}`)
+        .filter((m) => (m.sender || m.senderLabel) && (m.text || m.msg))
+        .map((m) => `${m.sender || m.senderLabel}: ${m.text || m.msg}`)
         .join(" | ");
 };
 
-const getLabelFromRole = (role) => {
-    switch (role) {
-        case "CO":
-            return "Central Office"
-        case "BO":
-            return "Branch Office"
-        case "RO":
-            return "Region Office"
-        case "ZO":
-            return "Zone Office"
-        default:
-            return role
-
-    }
-}
 const TicketChatSection = ({ ticketData, openMessegner }) => {
-    const { chats, id: ticketId } = ticketData || {}
+    const { chats, comments, id: ticketId } = ticketData || {};
+    const rawChatString = chats || comments || "";
+    const currentUserIdentity = getCurrentUserIdentity();
     const [messages, setMessages] = useState([]);
     const [msg, setMsg] = useState("");
     const [uploadingFile, setUploadingFile] = useState(false);
     const fileInputRef = useRef(null);
-
     const chatEndRef = useRef(null);
 
     useEffect(() => {
@@ -146,45 +101,63 @@ const TicketChatSection = ({ ticketData, openMessegner }) => {
         }
     };
 
-    // Send Message
+    // Send Message with full sender identity & timestamp
     const sendMessage = async () => {
-        if (!msg.trim()) return;
+        if (!msg.trim() || !ticketId) return;
 
-        const senderLabel =
-            isCO
-                ? "Central Office"
-                : isBO
-                    ? "Branch Office"
-                    : user_role; // fallback for RO / ZO / others
-
+        const identity = getCurrentUserIdentity();
+        const senderHeader = formatSenderLabel(identity, true);
         const formatted = {
-            role: user_role,
-            senderLabel,
-            msg,
+            sender: senderHeader,
+            senderLabel: senderHeader,
+            senderName: identity.name,
+            role: identity.role,
+            pfId: identity.pfId,
+            office: identity.office,
+            designation: identity.designation,
+            timestamp: new Date().toLocaleString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+            }),
+            text: msg.trim(),
+            msg: msg.trim(),
         };
 
         const updatedMessages = [...messages, formatted];
-
-        // Convert to valid backend string
         const pipeString = convertToPipeString(updatedMessages);
 
-        // API call
-        await HelpdeskServices.updateHelpdesk(ticketId, { chats: pipeString });
+        try {
+            const res = await HelpdeskServices.addTicketComment(ticketId, {
+                comment: msg.trim(),
+                senderLabel: senderHeader,
+                senderName: identity.name,
+                senderRole: identity.role,
+                senderId: identity.pfId,
+            });
+            const serverMessages = res?.data?.chatMessages;
+            setMessages(Array.isArray(serverMessages) && serverMessages.length > 0 ? serverMessages : updatedMessages);
+        } catch {
+            await HelpdeskServices.updateHelpdesk(ticketId, { chats: pipeString });
+            setMessages(updatedMessages);
+        }
 
-        setMessages(updatedMessages);
         setMsg("");
     };
 
-
     useEffect(() => {
         if (openMessegner) {
-            const parsedMessages = parseChatString(chats);
+            const parsedMessages = Array.isArray(ticketData?.chatMessages) && ticketData.chatMessages.length > 0
+                ? ticketData.chatMessages
+                : parseChatMessages(rawChatString);
             setMessages(parsedMessages);
         } else {
             setMessages([]);
         }
-    }, [chats, openMessegner]);
-
+    }, [rawChatString, ticketData?.chatMessages, openMessegner]);
 
     return (
         <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
@@ -212,45 +185,102 @@ const TicketChatSection = ({ ticketData, openMessegner }) => {
                     </Typography>
                 ) : (
                     messages.map((m, i) => {
-                        const isCurrentUserLabel = getLabelFromRole(user_role);
-                        const isCurrentUser = m.senderLabel === isCurrentUserLabel;
+                        const isCurrentUser = isMessageFromCurrentUser(m, currentUserIdentity);
+                        const roleBg = getRoleColor(m.role);
+                        const detailParts = [
+                            m.pfId ? `PF: ${m.pfId}` : "",
+                            m.office || "",
+                            m.designation || "",
+                        ].filter(Boolean);
 
                         return (
                             <Box
                                 key={i}
                                 sx={{
                                     display: "flex",
-                                    justifyContent: isCurrentUser ? "flex-end" : "flex-start",
+                                    flexDirection: isCurrentUser ? "row-reverse" : "row",
+                                    alignItems: "flex-start",
+                                    gap: 1,
                                     mb: 1.5,
                                 }}
                             >
+                                <Avatar
+                                    sx={{
+                                        width: 30,
+                                        height: 30,
+                                        fontSize: "11px",
+                                        fontWeight: 700,
+                                        bgcolor: isCurrentUser ? "#176FC1" : roleBg,
+                                        mt: 0.3,
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    {getInitials(m.senderName || m.senderLabel)}
+                                </Avatar>
+
                                 <Paper
                                     elevation={1}
                                     sx={{
                                         px: 2,
                                         py: 1.3,
-                                        borderRadius: "12px",
-                                        maxWidth: "75%",
+                                        borderRadius: isCurrentUser ? "12px 2px 12px 12px" : "2px 12px 12px 12px",
+                                        maxWidth: "78%",
+                                        minWidth: 190,
                                         bgcolor: isCurrentUser ? "#176FC1" : "#f1f5f9",
                                         color: isCurrentUser ? "white" : "#0f172a",
-                                        position: "relative",
                                         border: isCurrentUser ? "none" : "1px solid #e2e8f0",
                                     }}
                                 >
-                                    {renderMessageContent(m.msg, isCurrentUser)}
+                                    <Stack direction="row" spacing={0.7} alignItems="center" sx={{ mb: detailParts.length > 0 ? 0.25 : 0.5 }}>
+                                        <Typography variant="caption" sx={{ fontWeight: 800, fontSize: "11.5px" }}>
+                                            {m.senderName || m.senderLabel}
+                                        </Typography>
+                                        {m.role && (
+                                            <Chip
+                                                label={m.role}
+                                                size="small"
+                                                sx={{
+                                                    height: 16,
+                                                    fontSize: "9.5px",
+                                                    fontWeight: 700,
+                                                    bgcolor: isCurrentUser ? "rgba(255,255,255,0.22)" : `${roleBg}1A`,
+                                                    color: isCurrentUser ? "#ffffff" : roleBg,
+                                                    "& .MuiChip-label": { px: 0.7 },
+                                                }}
+                                            />
+                                        )}
+                                    </Stack>
 
-                                    <Typography
-                                        variant="caption"
-                                        sx={{
-                                            display: "block",
-                                            mt: 0.5,
-                                            opacity: 0.75,
-                                            fontSize: "10.5px",
-                                            textAlign: "right",
-                                        }}
-                                    >
-                                        {m.senderLabel}
-                                    </Typography>
+                                    {detailParts.length > 0 && (
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                display: "block",
+                                                mb: 0.5,
+                                                fontSize: "10.5px",
+                                                opacity: isCurrentUser ? 0.85 : 0.7,
+                                            }}
+                                        >
+                                            {detailParts.join(" • ")}
+                                        </Typography>
+                                    )}
+
+                                    {renderMessageContent(m.text || m.msg, isCurrentUser)}
+
+                                    {m.timestamp && (
+                                        <Typography
+                                            variant="caption"
+                                            sx={{
+                                                display: "block",
+                                                mt: 0.5,
+                                                opacity: 0.75,
+                                                fontSize: "10px",
+                                                textAlign: "right",
+                                            }}
+                                        >
+                                            {m.timestamp}
+                                        </Typography>
+                                    )}
                                 </Paper>
                             </Box>
                         );

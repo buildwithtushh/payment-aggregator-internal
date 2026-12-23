@@ -23,9 +23,11 @@ const AutocompleteDropdown = ({
   required,
   creatable = true,
   onNewOptionCreated,
+  disabled = false,
   sx = {},
   ...rest
 }) => {
+  const isDisabled = Boolean(disabled);
   return (
     <Autocomplete
       fullWidth
@@ -33,6 +35,7 @@ const AutocompleteDropdown = ({
       limitTags={limitTags}
       disablePortal
       size="small"
+      disabled={isDisabled}
       disableCloseOnSelect={multiple}
       options={options}
       value={value || (multiple ? [] : null)}
@@ -90,15 +93,17 @@ const AutocompleteDropdown = ({
                     {...tagProps}
                     key={option}
                     size="small"
+                    disabled={isDisabled}
                     label={option}
                     sx={{
-                      bgcolor: "#e0f2fe",
-                      color: "#0369a1",
+                      bgcolor: isDisabled ? "#e2e8f0" : "#e0f2fe",
+                      color: isDisabled ? "#475569" : "#0369a1",
                       fontWeight: 700,
                       fontSize: "11.5px",
                       m: "2px",
-                      border: "1px solid #bae6fd",
+                      border: `1px solid ${isDisabled ? "#cbd5e1" : "#bae6fd"}`,
                       "& .MuiChip-deleteIcon": {
+                        display: isDisabled ? "none" : undefined,
                         color: "#0284c7",
                         fontSize: "14px",
                         "&:hover": { color: "#0369a1" },
@@ -149,15 +154,26 @@ const AutocompleteDropdown = ({
             {...params}
             id={id || params.id || name}
             name={name}
+            disabled={isDisabled}
             placeholder={label ? `Select or type ${label}` : "Select or type to add..."}
             error={touched?.[name] && Boolean(errors?.[name])}
             helperText={touched?.[name] && errors?.[name]}
             sx={{
               "& .MuiOutlinedInput-root": {
                 borderRadius: "8px",
-                bgcolor: "#ffffff",
+                bgcolor: isDisabled ? "#f1f5f9" : "#ffffff",
                 minHeight: "40px",
                 padding: multiple ? "3px 8px !important" : undefined,
+                cursor: isDisabled ? "not-allowed" : undefined,
+                "&.Mui-disabled": {
+                  bgcolor: "#f1f5f9",
+                  "& fieldset": { borderColor: "#cbd5e1" },
+                  "& input": {
+                    color: "#475569",
+                    WebkitTextFillColor: "#475569",
+                    cursor: "not-allowed",
+                  },
+                },
               },
             }}
           />

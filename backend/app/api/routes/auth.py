@@ -244,11 +244,20 @@ def dev_token_get(
     if not emp and primary_db:
         emp = EmployeeRepository(primary_db).get_by_id(clean_id)
 
-    # In DEV / UAT mode, provision profile from uat_users.json if present and not yet in DB
-    if not emp and uat_entry:
+    # In DEV / UAT mode, provision or refresh stale placeholder profile from uat_users.json
+    _GENERIC_PLACEHOLDERS = {
+        "central office administrator",
+        "west zonal head",
+        "mumbai south regional head",
+        "mumbai main branch officer",
+        "portal super administrator",
+        "bank officer",
+    }
+    if uat_entry and (not emp or str(getattr(emp, "Name", "") or getattr(emp, "name", "") or "").strip().lower() in _GENERIC_PLACEHOLDERS):
         resolved_role = target_role or str(uat_entry.get("role", "CO")).strip().upper()
         try:
             from app.model.models import EmployeeInDB
+            from app.api.deps.dependencies import _USER_CACHE
             target_db = emp_db if emp_db else primary_db
             if target_db and str(clean_id).isdigit():
                 new_emp = EmployeeInDB(
@@ -271,6 +280,8 @@ def dev_token_get(
                 )
                 target_db.merge(new_emp)
                 target_db.commit()
+                for ck in [k for k in list(_USER_CACHE.keys()) if k.startswith(f"{clean_id}:")]:
+                    _USER_CACHE.pop(ck, None)
                 emp = repo.get_by_id(clean_id)
         except Exception:
             pass

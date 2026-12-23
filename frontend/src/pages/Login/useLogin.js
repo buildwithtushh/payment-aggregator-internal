@@ -6,7 +6,7 @@ import { setCookies, clearAllCookie } from "&src/utils/cookies";
 import { getLoginSchema } from "&src/utils/validationSchemas";
 import { setUserRole } from "&src/store/applicationFlowSlice";
 import { useFormik } from "formik";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
@@ -41,6 +41,19 @@ export const useLogin = () => {
   const [isLoading, setLoading] = useState(false);
   const [uatRoles, setUatRoles] = useState([]);
   const [devRole, setDevRole] = useState("");
+  const hasInitializedDefaultRef = useRef(false);
+
+  const formik = useFormik({
+    initialValues: {
+      username: "",
+      password: "",
+    },
+    validationSchema: getLoginSchema(IS_DEV_OR_UAT),
+    onSubmit: (values) => login(values),
+  });
+
+  const usernameRef = useRef(formik.values.username);
+  usernameRef.current = formik.values.username;
 
   // Fetch non-sensitive UAT role presets from backend uat_users.json when UAT/DEV mode is active
   useEffect(() => {
@@ -53,7 +66,16 @@ export const useLogin = () => {
         const roles = payload?.enabled && Array.isArray(payload?.roles) ? payload.roles : [];
         setUatRoles(roles);
         if (roles.length > 0) {
-          setDevRole((prev) => prev || roles[0].role);
+          const defaultEntry = roles.find((r) => r.role === "CO") || roles[0];
+          setDevRole((prev) => prev || defaultEntry.role);
+          if (
+            !hasInitializedDefaultRef.current &&
+            defaultEntry.pfId &&
+            !String(usernameRef.current || "").trim()
+          ) {
+            hasInitializedDefaultRef.current = true;
+            formik.setFieldValue("username", String(defaultEntry.pfId));
+          }
         }
       })
       .catch(() => {
@@ -64,15 +86,6 @@ export const useLogin = () => {
     };
   }, []);
 
-  const formik = useFormik({
-    initialValues: {
-      username: "",
-      password: "",
-    },
-    validationSchema: getLoginSchema(IS_DEV_OR_UAT),
-    onSubmit: (values) => login(values),
-  });
-
   /**
    * Selects a UAT quick-role button and populates the PF ID input field.
    * @param {string} role - Bank office role code (CO/ZO/RO/BO).
@@ -80,7 +93,7 @@ export const useLogin = () => {
    */
   const handleRoleSelect = (role, pfId) => {
     setDevRole(role);
-    formik.setFieldValue("username", pfId || "");
+    formik.setFieldValue("username", pfId ? String(pfId) : "");
   };
 
   /**

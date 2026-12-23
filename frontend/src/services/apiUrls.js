@@ -128,6 +128,7 @@ const ApiUrls = {
   DELETE_HELPDESK: (ticketId) => `/helpdesk/${ticketId}`,
   GET_APPLICATION_QUERIES_SUMMARY: (appId) => `/helpdesk/application/${appId}/summary`,
   ADD_HELPDESK_COMMENT: (ticketId) => `/helpdesk/${ticketId}/comment`,
+  MARK_HELPDESK_READ: (ticketId) => `/helpdesk/${ticketId}/mark-read`,
 
   // ---------------- QA & Testing Database Management ----------------
   QA_TABLES_SUMMARY: '/qa/tables-summary',

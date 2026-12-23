@@ -196,11 +196,24 @@ export const ApplicationForm = ({
     updateDetails?.status === 'SANCTIONED' ||
     updateDetails?.status === 'ACCEPTED'
   );
+  const normalizedStatus = String(updateDetails?.status || '').toLowerCase();
+  const isSubmitted = Boolean(
+    updateDetails?.isApplicationSubmittedBR ||
+    updateDetails?.isReviewByRO ||
+    updateDetails?.isReviewByZO ||
+    updateDetails?.isReviewByCO ||
+    updateDetails?.isQuoteAddedPA ||
+    updateDetails?.isQuoteReviewCO ||
+    updateDetails?.isQuoteAcceptRO ||
+    updateDetails?.isQuoteAcceptReviewByCO ||
+    updateDetails?.isFinalApproved ||
+    /submit|review|approv|sanction|quote|accept|reject|final|po issued/.test(normalizedStatus)
+  );
   const isExistingApp = Boolean(updateDetails?.applicationId || values?.applicationId);
   const isAdminViewMode = sessionStorage.getItem('adminViewMode') === 'true' || isCOViewOnly;
 
-  // Form fields (Sections 1-3) disabled state:
-  const disabled = approvedByCO || isAdminViewMode || (isExistingApp && (isRO || isZO || (isBO && Boolean(updateDetails?.isApplicationSubmittedBR))));
+  // Once submitted, lock Sections 1-3 application fields for ALL roles (BO, RO, ZO, CO)
+  const disabled = approvedByCO || isAdminViewMode || (isExistingApp && (isSubmitted || isRO || isZO));
 
   // Expand/collapse state: only Section 1 expanded initially for a clean progressive view
   const INITIAL_EXPANDED = {
@@ -260,6 +273,24 @@ export const ApplicationForm = ({
                   }}
                 >
                   <strong>Admin View Mode (Read-Only Audit):</strong> You are reviewing this application in central admin view. Operational actions are restricted to designated office roles.
+                </Alert>
+              </Grid>
+            )}
+
+            {/* Submitted Read-Only Notice Banner */}
+            {!isAdminViewMode && isExistingApp && isSubmitted && (
+              <Grid item xs={12}>
+                <Alert
+                  severity="info"
+                  sx={{
+                    borderRadius: '10px',
+                    bgcolor: '#f8fafc',
+                    color: '#334155',
+                    border: '1px solid #cbd5e1',
+                    py: 0.5,
+                  }}
+                >
+                  <strong>Application Submitted (Read-Only):</strong> All application form fields are disabled and locked after submission.
                 </Alert>
               </Grid>
             )}

@@ -22,8 +22,6 @@ import {
   UnfoldMore
 } from "@mui/icons-material";
 import dayjs from "dayjs";
-import * as XLSX from "xlsx";
-import { saveAs } from "file-saver";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 
@@ -31,6 +29,7 @@ import DialogWithHeader from "&src/components/Dialog/DialogWithHeader";
 import { formatNumber, hasAggregatorSubmittedQuote, PERCENTAGE } from "&src/utils";
 import { PROJECTION_CAL_DETAILS } from "&src/constants/PaymentAggregratorConstant";
 import { calculateTotals, getChannelOrder, calculateQuoteRow, getProjectionsForCustomer, isZeroProjectionChannel } from "&src/utils/calculation";
+import { exportCostBenefitAnalysisToExcel } from "&src/utils/excelExport";
 import useStatusWiseAlert from "&src/components/feedback/ToastNotifications/useStatusWiseAlert";
 
 const CostBenefitAnalysisView = ({
@@ -349,290 +348,31 @@ const CostBenefitAnalysisView = ({
   };
 
   const handleExportExcel = () => {
-    const CHUNK_SIZE = 3;
-    const aggChunks = [];
-    for (let i = 0; i < activeAggs.length; i += CHUNK_SIZE) {
-      aggChunks.push(activeAggs.slice(i, i + CHUNK_SIZE));
+    try {
+      const savedFileName = exportCostBenefitAnalysisToExcel({
+        activeAggs,
+        sortedActiveAggs,
+        baseRows,
+        baseTotals,
+        totalCountPercent,
+        totalValuePercent,
+        allProjections,
+        aggregatorTotals,
+        customerDetails,
+        isAccepted,
+        isAggFinalized,
+        formatNumber,
+        percentageUnit: PERCENTAGE,
+        exportDateStr: dayjs().format("DD-MMM-YYYY HH:mm"),
+        fileName: `Cost_Benefit_Analysis_${customerDetails?.customerName || "Customer"}_App${
+          customerDetails?.applicationId || ""
+        }.xlsx`,
+      });
+      successNotification(`Excel report exported successfully (${savedFileName})!`);
+    } catch (err) {
+      console.error("Failed to export Cost Benefit Analysis to Excel:", err);
+      errorNotification("Failed to export Excel report. Please try again.");
     }
-
-    const formatPercent = (val) => {
-      if (val === null || val === undefined || val === "") return "";
-      const str = String(val).trim();
-      return str.endsWith("%") ? str : `${str}%`;
-    };
-
-    let tableHtml = `
-      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-      <head>
-        <!--[if gte mso 9]>
-        <xml>
-          <x:ExcelWorkbook>
-            <x:ExcelWorksheets>
-              ${aggChunks
-                .map(
-                  (chunk, idx) => `
-                <x:ExcelWorksheet>
-                  <x:Name>CBA ${aggChunks.length > 1 ? `Part ${idx + 1}` : "Analysis"}</x:Name>
-                  <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
-                </x:ExcelWorksheet>
-              `
-                )
-                .join("")}
-            </x:ExcelWorksheets>
-          </x:ExcelWorkbook>
-        </xml>
-        <![endif]-->
-        <meta http-equiv="content-type" content="text/plain; charset=UTF-8"/>
-        <style>
-          table { border-collapse: collapse; font-family: 'Segoe UI', Calibri, Arial, sans-serif; font-size: 11px; margin-bottom: 25px; }
-          .title-row { background-color: #062545; color: #ffffff; font-size: 15px; font-weight: bold; text-align: center; height: 36px; }
-          .meta-row { background-color: #f1f5f9; color: #334155; font-size: 11px; font-weight: bold; text-align: center; height: 26px; border-bottom: 2px solid #0E4F8D; }
-          .cba-top-header { background-color: #0E4F8D; color: #ffffff; font-weight: bold; font-size: 12px; text-align: center; height: 32px; border: 1px solid #0B3D6D; }
-          .agg-finalized-header { background-color: #16A34A; color: #ffffff; font-weight: bold; font-size: 12px; text-align: center; height: 32px; border: 1px solid #15803D; }
-          .agg-rejected-header { background-color: #DC2626; color: #ffffff; font-weight: bold; font-size: 12px; text-align: center; height: 32px; border: 1px solid #B91C1C; }
-          .agg-ranking-header { background-color: #0F766E; color: #ffffff; font-weight: bold; font-size: 12px; text-align: center; height: 32px; border: 1px solid #0F766E; }
-          .cba-sub-header { background-color: #062545; color: #ffffff; font-weight: bold; font-size: 10px; text-align: center; height: 28px; border: 1px solid #062545; }
-          .agg-finalized-sub { background-color: #15803D; color: #ffffff; font-weight: bold; font-size: 10px; text-align: center; height: 28px; border: 1px solid #15803D; }
-          .agg-rejected-sub { background-color: #B91C1C; color: #ffffff; font-weight: bold; font-size: 10px; text-align: center; height: 28px; border: 1px solid #B91C1C; }
-          .agg-ranking-sub { background-color: #0D635C; color: #ffffff; font-weight: bold; font-size: 10px; text-align: center; height: 28px; border: 1px solid #0D635C; }
-          .cell { border: 1px solid #cbd5e1; padding: 6px 8px; font-size: 11px; }
-          .cell-left { text-align: left; }
-          .cell-right { text-align: right; }
-          .cell-center { text-align: center; }
-          .sub-bank-cell { background-color: #fafafa; font-style: italic; color: #475569; }
-          .finalized-cell { background-color: #f0fdf4; color: #14532d; font-weight: 600; border: 1px solid #bbf7d0; }
-          .rejected-cell { background-color: #fef2f2; color: #7f1d1d; border: 1px solid #fecaca; }
-          .totals-row { background-color: #f1f5f9; font-weight: bold; font-size: 11px; border-top: 2px solid #64748b; border-bottom: 2px solid #64748b; height: 30px; }
-        </style>
-      </head>
-      <body>
-    `;
-
-    aggChunks.forEach((chunk, chunkIdx) => {
-      const chunkTotalCols = 7 + chunk.length * 3;
-      const startAggNum = chunkIdx * CHUNK_SIZE + 1;
-      const endAggNum = startAggNum + chunk.length - 1;
-      const chunkLabel =
-        aggChunks.length > 1
-          ? ` (Aggregators ${startAggNum} to ${endAggNum} of ${activeAggs.length})`
-          : "";
-
-      tableHtml += `
-        <table>
-          <tr>
-            <th colspan="${chunkTotalCols}" class="title-row">CENTRAL BANK OF INDIA - COST BENEFIT ANALYSIS FOR PAYMENT AGGREGATION${chunkLabel}</th>
-          </tr>
-          <tr>
-            <th colspan="${chunkTotalCols}" class="meta-row">
-              Application ID: #${customerDetails?.applicationId || "N/A"} | Customer: ${customerDetails?.customerName || "N/A"} | Category: ${customerDetails?.category || "N/A"} | Export Date: ${dayjs().format("DD-MMM-YYYY HH:mm")}
-            </th>
-          </tr>
-          <tr><td colspan="${chunkTotalCols}" style="height: 10px;"></td></tr>
-
-          <tr>
-            <th colspan="7" class="cba-top-header">Cost Benefit Analysis for Payment Aggregation (Online)</th>
-      `;
-
-      chunk.forEach((agg) => {
-        const isFinal = isAggFinalized(agg);
-        const rankIndex =
-          sortedActiveAggs.findIndex((a) => a.aggregatorId === agg.aggregatorId) +
-          1;
-        const rankLabel =
-          rankIndex > 0 ? `L${rankIndex}${rankIndex === 1 ? " - Lowest" : ""}` : "";
-
-        const aggClass = isAccepted
-          ? isFinal
-            ? "agg-finalized-header"
-            : "agg-rejected-header"
-          : isFinal
-          ? "agg-finalized-header"
-          : "agg-ranking-header";
-
-        const statusText = isFinal
-          ? "✓ Selected (Finalized)"
-          : isAccepted
-          ? "✗ Rejected"
-          : `(${rankLabel})`;
-
-        tableHtml += `
-          <th colspan="3" class="${aggClass}">
-            ${agg.aggregatorName}<br/>
-            <span style="font-size: 9px; font-weight: normal;">${statusText}</span>
-          </th>
-        `;
-      });
-
-      tableHtml += `</tr><tr>`;
-
-      const subHeaders = [
-        "% Share Transaction Count",
-        "% Share Transaction Value",
-        "Type of Transaction",
-        "Estimated No of Transactions",
-        "Aggregate amount (Rs)",
-        "Charges proposed",
-        "Gross Amount Received from Charges (Rs)"
-      ];
-
-      subHeaders.forEach((sh) => {
-        tableHtml += `<th class="cba-sub-header">${sh}</th>`;
-      });
-
-      chunk.forEach((agg) => {
-        const isFinal = isAggFinalized(agg);
-        const subClass = isAccepted
-          ? isFinal
-            ? "agg-finalized-sub"
-            : "agg-rejected-sub"
-          : isFinal
-          ? "agg-finalized-sub"
-          : "agg-ranking-sub";
-
-        tableHtml += `
-          <th class="${subClass}">Rate</th>
-          <th class="${subClass}">Vendor Share (Rs)</th>
-          <th class="${subClass}">Expected Revenue (Rs)</th>
-        `;
-      });
-
-      tableHtml += `</tr>`;
-
-      baseRows.forEach((row) => {
-        const isSubBank = row.isIB;
-        const countVal = isSubBank ? "" : formatPercent(row.transactionCount);
-        const valueVal = isSubBank ? "" : formatPercent(row.transactionValue);
-        const typeVal =
-          isSubBank && row.transactionTypePercent
-            ? `&nbsp;&nbsp;&nbsp;${row.transactionType} (${row.transactionTypePercent})`
-            : row.transactionType;
-        const estTxns = Math.round(row.estimatedTransactions) || 0;
-        const aggAmt = row.aggregateAmount
-          ? formatNumber(row.aggregateAmount)
-          : "0.00";
-        const chargesProp = row.allow
-          ? row.unit === PERCENTAGE
-            ? `${row.chargesProposed}%`
-            : formatNumber(row.chargesProposed)
-          : "";
-        const grossAmt = row.allow ? formatNumber(row.grossAmount) : "";
-
-        const rowClass = isSubBank ? "sub-bank-cell" : "";
-
-        tableHtml += `
-          <tr>
-            <td class="cell cell-right ${rowClass}">${countVal}</td>
-            <td class="cell cell-right ${rowClass}">${valueVal}</td>
-            <td class="cell cell-left ${rowClass}">${typeVal}</td>
-            <td class="cell cell-right ${rowClass}">${estTxns.toLocaleString()}</td>
-            <td class="cell cell-right ${rowClass}">${aggAmt}</td>
-            <td class="cell cell-right ${rowClass}">${chargesProp}</td>
-            <td class="cell cell-right ${rowClass}">${grossAmt}</td>
-        `;
-
-        chunk.forEach((agg) => {
-          const isFinal = isAggFinalized(agg);
-          const aggCellClass = isAccepted
-            ? isFinal
-              ? "finalized-cell"
-              : "rejected-cell"
-            : isFinal
-            ? "finalized-cell"
-            : "";
-
-          const aggProjList = allProjections[agg.aggregatorId] || [];
-          const aggRow =
-            aggProjList.find((r) => r.transactionType === row.transactionType) ||
-            {};
-
-          const rateStr = row.allow
-            ? aggRow.rate !== undefined &&
-              aggRow.rate !== null &&
-              aggRow.rate !== ""
-              ? aggRow.unit === PERCENTAGE
-                ? `${aggRow.rate}%`
-                : formatNumber(aggRow.rate)
-              : "0"
-            : "";
-          const vShareStr = row.allow
-            ? aggRow.vendorShare !== undefined
-              ? formatNumber(aggRow.vendorShare)
-              : "0.00"
-            : "";
-          const expRevStr = row.allow
-            ? aggRow.expectedRevenue !== undefined
-              ? formatNumber(aggRow.expectedRevenue)
-              : "0.00"
-            : "";
-
-          tableHtml += `
-            <td class="cell cell-right ${aggCellClass} ${rowClass}">${rateStr}</td>
-            <td class="cell cell-right ${aggCellClass} ${rowClass}">${vShareStr}</td>
-            <td class="cell cell-right ${aggCellClass} ${rowClass}">${expRevStr}</td>
-          `;
-        });
-
-        tableHtml += `</tr>`;
-      });
-
-      tableHtml += `
-        <tr class="totals-row">
-          <td class="cell cell-right totals-row">${Math.round(totalCountPercent)}%</td>
-          <td class="cell cell-right totals-row">${Math.round(totalValuePercent)}%</td>
-          <td class="cell cell-left totals-row">TOTAL</td>
-          <td class="cell cell-right totals-row">${(
-            baseTotals.totalEstimatedTransactions || 0
-          ).toLocaleString()}</td>
-          <td class="cell cell-right totals-row">${formatNumber(
-            baseTotals.totalAggregateAmount || 0
-          )}</td>
-          <td class="cell cell-center totals-row">—</td>
-          <td class="cell cell-right totals-row">${formatNumber(
-            baseTotals.totalGrossAmount || 0
-          )}</td>
-      `;
-
-      chunk.forEach((agg) => {
-        const isFinal = isAggFinalized(agg);
-        const aggCellClass = isAccepted
-          ? isFinal
-            ? "finalized-cell"
-            : "rejected-cell"
-          : isFinal
-          ? "finalized-cell"
-          : "";
-
-        const totals = aggregatorTotals[agg.aggregatorId] || {};
-        tableHtml += `
-          <td class="cell cell-center totals-row ${aggCellClass}"></td>
-          <td class="cell cell-right totals-row ${aggCellClass}">${formatNumber(
-          totals.totalVendorShare || 0
-        )}</td>
-          <td class="cell cell-right totals-row ${aggCellClass}">${formatNumber(
-          totals.totalExpectedRevenue || 0
-        )}</td>
-        `;
-      });
-
-      tableHtml += `</tr></table>`;
-
-      if (chunkIdx < aggChunks.length - 1) {
-        tableHtml += `<div style="page-break-before:always; mso-special-format:page-break; height: 35px;"></div><br/>`;
-      }
-    });
-
-    tableHtml += `</body></html>`;
-
-    const blob = new Blob([tableHtml], {
-      type: "application/vnd.ms-excel;charset=utf-8"
-    });
-    saveAs(
-      blob,
-      `Cost_Benefit_Analysis_${customerDetails?.customerName || "Customer"}_App${
-        customerDetails?.applicationId || ""
-      }.xls`
-    );
-    successNotification("✅ Premium styled Excel report exported successfully!");
   };
 
   const handleExportPDF = async () => {
