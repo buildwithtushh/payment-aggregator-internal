@@ -45,7 +45,8 @@ const AggregatorListView = ({
   forwardingAggId,
   onResendQuoteEmail,
   onOpenAcceptanceModal,
-  onRefresh
+  onRefresh,
+  emptyMessage = "No aggregators added yet for this application."
 }) => {
   const [modalAggregator, setModalAggregator] = React.useState(null);
   const [rateModalAggregator, setRateModalAggregator] = React.useState(null);
@@ -173,7 +174,7 @@ const AggregatorListView = ({
           <TableBody>
             <TableRow>
               <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#64748b", fontSize: "13px" }}>
-                No aggregators added yet for this application.
+                {emptyMessage}
               </TableCell>
             </TableRow>
           </TableBody>

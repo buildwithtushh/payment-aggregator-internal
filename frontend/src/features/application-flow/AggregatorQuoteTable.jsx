@@ -39,7 +39,7 @@ import {
   getProjectionsForCustomer,
   getChannelOrder
 } from "&src/utils/calculation";
-import { sortAggregatorsByQuote, isUserReadOnly } from "&src/utils";
+import { sortAggregatorsByQuote, hasAggregatorSubmittedQuote, isUserReadOnly } from "&src/utils";
 
 import DatePicker from "&src/components/DatePicker";
 import DialogWithHeader from "&src/components/Dialog/DialogWithHeader";
@@ -1063,6 +1063,31 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
     [allProjections]
   );
 
+  const finalizedAggs = useMemo(() => {
+    if (!finalizedAggregatorId) return [];
+    return sortAggregator(
+      selectedAggregatorsDetails.filter(
+        (agg) =>
+          Number(agg.aggregatorId) === Number(finalizedAggregatorId) ||
+          String(agg.aggregatorId) === String(finalizedAggregatorId)
+      )
+    );
+  }, [selectedAggregatorsDetails, finalizedAggregatorId, sortAggregator]);
+
+  const submittedQuoteAggs = useMemo(() => {
+    return sortAggregator(
+      selectedAggregatorsDetails.filter((agg) =>
+        hasAggregatorSubmittedQuote(agg, allProjections[agg.aggregatorId] || [])
+      )
+    );
+  }, [selectedAggregatorsDetails, allProjections, sortAggregator]);
+
+  const notSubmittedQuoteAggs = useMemo(() => {
+    return selectedAggregatorsDetails.filter(
+      (agg) => !hasAggregatorSubmittedQuote(agg, allProjections[agg.aggregatorId] || [])
+    );
+  }, [selectedAggregatorsDetails, allProjections]);
+
   const filteredAggregators =
     tabValue === "finalizedAggregator" && finalizedAggregatorId
       ? sortAggregator(
@@ -1315,22 +1340,26 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
             mx={0}
             mb={1.5}
             alignItems="center"
+            flexWrap="wrap"
+            gap={1.5}
           >
-            <Box display="flex" alignItems="center" gap={2}>
+            <Box display="flex" alignItems="center" gap={2} flexWrap="wrap">
               {!isQuoteAcceptedAndFinalized && (
                 <Tabs
                   value={viewMode}
                   onChange={(e, val) => setViewMode(val)}
+                  variant="scrollable"
+                  scrollButtons="auto"
                   sx={{
                     bgcolor: "#f1f5f9",
                     borderRadius: "10px",
                     p: "4px",
-                    minHeight: "36px",
+                    minHeight: "38px",
                     "& .MuiTabs-indicator": { display: "none" },
                     "& .MuiTab-root": {
                       minHeight: "30px",
                       py: "4px",
-                      px: 2,
+                      px: 1.8,
                       fontSize: "12px",
                       textTransform: "none",
                       fontWeight: 700,
@@ -1338,17 +1367,34 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
                       color: "#64748b",
                       transition: "all 0.2s ease-in-out",
                       "&.Mui-selected": {
-                        bgcolor: "#0E4F8D",
+                        bgcolor:
+                          viewMode === "notSubmitted"
+                            ? "#b45309"
+                            : viewMode === "aggregator"
+                            ? "#334155"
+                            : "#0E4F8D",
                         color: "#ffffff !important",
-                        boxShadow: "0 2px 6px rgba(14, 79, 141, 0.25)"
+                        boxShadow:
+                          viewMode === "notSubmitted"
+                            ? "0 2px 6px rgba(180, 83, 9, 0.28)"
+                            : viewMode === "aggregator"
+                            ? "0 2px 6px rgba(51, 65, 85, 0.25)"
+                            : "0 2px 6px rgba(14, 79, 141, 0.25)"
                       }
                     }
                   }}
                 >
-                  <Tab value="aggregator" label="Aggregator View" />
+                  <Tab
+                    value="aggregator"
+                    label={`View All (${selectedAggregatorsDetails.length})`}
+                  />
                   <Tab
                     value="all"
-                    label="View All Aggregators (Side-by-Side)"
+                    label={`Submitted Quote (Side-by-Side) (${submittedQuoteAggs.length})`}
+                  />
+                  <Tab
+                    value="notSubmitted"
+                    label={`Not Submitted Quote (${notSubmittedQuoteAggs.length})`}
                   />
                 </Tabs>
               )}
@@ -1400,18 +1446,20 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
             <Tabs
               value={finalApprovedTab}
               onChange={(e, val) => setFinalApprovedTab(val)}
+              variant="scrollable"
+              scrollButtons="auto"
               sx={{
                 mx: 0,
                 mb: 1.5,
                 bgcolor: "#f1f5f9",
                 borderRadius: "10px",
                 p: "4px",
-                minHeight: "36px",
+                minHeight: "38px",
                 "& .MuiTabs-indicator": { display: "none" },
                 "& .MuiTab-root": {
                   minHeight: "30px",
                   py: "4px",
-                  px: 2,
+                  px: 1.8,
                   fontSize: "12px",
                   textTransform: "none",
                   fontWeight: 700,
@@ -1420,11 +1468,21 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
                   transition: "all 0.2s ease-in-out",
                   "&.Mui-selected": {
                     bgcolor:
-                      finalApprovedTab === "finalized" ? "#16a34a" : "#0E4F8D",
+                      finalApprovedTab === "finalized"
+                        ? "#16a34a"
+                        : finalApprovedTab === "notSubmitted"
+                        ? "#b45309"
+                        : finalApprovedTab === "viewAll"
+                        ? "#334155"
+                        : "#0E4F8D",
                     color: "#ffffff !important",
                     boxShadow:
                       finalApprovedTab === "finalized"
-                        ? "0 2px 6px rgba(22, 163, 74, 0.25)"
+                        ? "0 2px 6px rgba(22, 163, 74, 0.28)"
+                        : finalApprovedTab === "notSubmitted"
+                        ? "0 2px 6px rgba(180, 83, 9, 0.28)"
+                        : finalApprovedTab === "viewAll"
+                        ? "0 2px 6px rgba(51, 65, 85, 0.25)"
                         : "0 2px 6px rgba(14, 79, 141, 0.25)"
                   }
                 }
@@ -1432,33 +1490,76 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
             >
               <Tab
                 value="finalized"
-                label="Finalized Aggregator (Cost Benefit Analysis)"
+                label={`Finalized (${finalizedAggs.length || (finalizedAggregatorId ? 1 : selectedAggregatorsDetails.length)})`}
               />
-              <Tab value="all" label="View All Aggregators (Side-by-Side)" />
+              <Tab
+                value="all"
+                label={`Submitted Quote (Side-by-Side) (${submittedQuoteAggs.length})`}
+              />
+              <Tab
+                value="notSubmitted"
+                label={`Not Submitted Quote (${notSubmittedQuoteAggs.length})`}
+              />
+              <Tab
+                value="viewAll"
+                label={`View All (${selectedAggregatorsDetails.length})`}
+              />
             </Tabs>
           )}
 
           {isQuoteAcceptedAndFinalized ? (
-            <CostBenefitAnalysisView
-              filteredAggregators={
-                finalApprovedTab === "finalized"
-                  ? sortAggregator(
-                    selectedAggregatorsDetails.filter((agg) =>
-                      finalizedAggregatorId
-                        ? Number(agg.aggregatorId) ===
-                        Number(finalizedAggregatorId) ||
-                        String(agg.aggregatorId) ===
-                        String(finalizedAggregatorId)
-                        : true
-                    )
-                  )
-                  : sortAggregator(selectedAggregatorsDetails)
-              }
-              allProjections={allProjections}
-              projectionsLoading={projectionsLoading}
-              finalizedAggregatorId={finalizedAggregatorId}
-              customerDetails={customerDetails}
-            />
+            finalApprovedTab === "notSubmitted" ? (
+              <AggregatorListView
+                filteredAggregators={notSubmittedQuoteAggs}
+                selectedAggregatorsDetails={selectedAggregatorsDetails}
+                allProjections={allProjections}
+                openRow={openRow}
+                setOpenRow={setOpenRow}
+                finalizedAggregatorId={finalizedAggregatorId}
+                customerDetails={customerDetails}
+                isReadOnlyUser={isReadOnlyUser}
+                isRejected={isRejected}
+                hasAddedCharges={hasAddedCharges}
+                resendingAggId={resendingAggId}
+                forwardingAggId={forwardingAggId}
+                onResendQuoteEmail={handleResendQuoteEmail}
+                onOpenAcceptanceModal={handleOpenAcceptanceModal}
+                onRefresh={handleRefresh}
+                emptyMessage="All invited payment aggregators have submitted their quotes."
+              />
+            ) : finalApprovedTab === "viewAll" ? (
+              <AggregatorListView
+                filteredAggregators={sortAggregator(selectedAggregatorsDetails)}
+                selectedAggregatorsDetails={selectedAggregatorsDetails}
+                allProjections={allProjections}
+                openRow={openRow}
+                setOpenRow={setOpenRow}
+                finalizedAggregatorId={finalizedAggregatorId}
+                customerDetails={customerDetails}
+                isReadOnlyUser={isReadOnlyUser}
+                isRejected={isRejected}
+                hasAddedCharges={hasAddedCharges}
+                resendingAggId={resendingAggId}
+                forwardingAggId={forwardingAggId}
+                onResendQuoteEmail={handleResendQuoteEmail}
+                onOpenAcceptanceModal={handleOpenAcceptanceModal}
+                onRefresh={handleRefresh}
+                emptyMessage="No aggregators added yet for this application."
+              />
+            ) : (
+              <CostBenefitAnalysisView
+                filteredAggregators={
+                  finalApprovedTab === "finalized"
+                    ? (finalizedAggs.length > 0 ? finalizedAggs : sortAggregator(selectedAggregatorsDetails))
+                    : sortAggregator(selectedAggregatorsDetails)
+                }
+                allProjections={allProjections}
+                projectionsLoading={projectionsLoading}
+                finalizedAggregatorId={finalizedAggregatorId}
+                customerDetails={customerDetails}
+                onViewNotSubmitted={() => setFinalApprovedTab("notSubmitted")}
+              />
+            )
           ) : viewMode === "all" ? (
             <CostBenefitAnalysisView
               filteredAggregators={sortAggregator(selectedAggregatorsDetails)}
@@ -1466,6 +1567,26 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
               projectionsLoading={projectionsLoading}
               finalizedAggregatorId={finalizedAggregatorId}
               customerDetails={customerDetails}
+              onViewNotSubmitted={() => setViewMode("notSubmitted")}
+            />
+          ) : viewMode === "notSubmitted" ? (
+            <AggregatorListView
+              filteredAggregators={notSubmittedQuoteAggs}
+              selectedAggregatorsDetails={selectedAggregatorsDetails}
+              allProjections={allProjections}
+              openRow={openRow}
+              setOpenRow={setOpenRow}
+              finalizedAggregatorId={finalizedAggregatorId}
+              customerDetails={customerDetails}
+              isReadOnlyUser={isReadOnlyUser}
+              isRejected={isRejected}
+              hasAddedCharges={hasAddedCharges}
+              resendingAggId={resendingAggId}
+              forwardingAggId={forwardingAggId}
+              onResendQuoteEmail={handleResendQuoteEmail}
+              onOpenAcceptanceModal={handleOpenAcceptanceModal}
+              onRefresh={handleRefresh}
+              emptyMessage="All invited payment aggregators have submitted their quotes."
             />
           ) : (
             <>

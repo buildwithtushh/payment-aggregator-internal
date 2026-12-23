@@ -38,7 +38,8 @@ const CostBenefitAnalysisView = ({
   allProjections = {},
   projectionsLoading = false,
   finalizedAggregatorId,
-  customerDetails = {}
+  customerDetails = {},
+  onViewNotSubmitted,
 }) => {
   const { errorNotification, successNotification } = useStatusWiseAlert();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -806,6 +807,8 @@ const CostBenefitAnalysisView = ({
               <Chip
                 key={agg.aggregatorId}
                 size="small"
+                clickable={Boolean(onViewNotSubmitted)}
+                onClick={onViewNotSubmitted || undefined}
                 icon={<InfoOutlined sx={{ fontSize: "14px !important", color: "#b45309 !important" }} />}
                 label={`${agg.aggregatorName}: Not Submitted Quote`}
                 sx={{
@@ -819,6 +822,26 @@ const CostBenefitAnalysisView = ({
             ))}
           </Box>
         )}
+        {onViewNotSubmitted && notSubmittedAggs.length > 0 && (
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={onViewNotSubmitted}
+            sx={{
+              mt: 0.5,
+              textTransform: "none",
+              fontWeight: 700,
+              fontSize: "11.5px",
+              borderRadius: "6px",
+              borderColor: "#d97706",
+              color: "#b45309",
+              bgcolor: "#ffffff",
+              "&:hover": { bgcolor: "#fffbeb", borderColor: "#b45309" }
+            }}
+          >
+            View Not Submitted Quote Tab
+          </Button>
+        )}
       </Box>
     );
   }
@@ -830,6 +853,7 @@ const CostBenefitAnalysisView = ({
         <Box
           display="flex"
           alignItems="center"
+          justifyContent="space-between"
           flexWrap="wrap"
           gap={1}
           sx={{
@@ -841,27 +865,52 @@ const CostBenefitAnalysisView = ({
             borderRadius: "6px"
           }}
         >
-          <InfoOutlined sx={{ fontSize: 16, color: "#b45309", flexShrink: 0 }} />
-          <Typography variant="caption" sx={{ color: "#92400e", fontWeight: 700, fontSize: "11.5px" }}>
-            Hidden from side-by-side comparison (Not Submitted Quote):
-          </Typography>
-          <Box display="flex" flexWrap="wrap" gap={0.8}>
-            {notSubmittedAggs.map((agg) => (
-              <Chip
-                key={agg.aggregatorId}
-                size="small"
-                label={`${agg.aggregatorName} — Not Submitted Quote`}
-                sx={{
-                  height: 22,
-                  bgcolor: "#ffffff",
-                  color: "#b45309",
-                  border: "1px solid #fcd34d",
-                  fontWeight: 700,
-                  fontSize: "10.5px"
-                }}
-              />
-            ))}
+          <Box display="flex" alignItems="center" flexWrap="wrap" gap={1}>
+            <InfoOutlined sx={{ fontSize: 16, color: "#b45309", flexShrink: 0 }} />
+            <Typography variant="caption" sx={{ color: "#92400e", fontWeight: 700, fontSize: "11.5px" }}>
+              Hidden from side-by-side comparison (Not Submitted Quote):
+            </Typography>
+            <Box display="flex" flexWrap="wrap" gap={0.8}>
+              {notSubmittedAggs.map((agg) => (
+                <Chip
+                  key={agg.aggregatorId}
+                  size="small"
+                  clickable={Boolean(onViewNotSubmitted)}
+                  onClick={onViewNotSubmitted || undefined}
+                  label={`${agg.aggregatorName} — Not Submitted Quote`}
+                  sx={{
+                    height: 22,
+                    bgcolor: "#ffffff",
+                    color: "#b45309",
+                    border: "1px solid #fcd34d",
+                    fontWeight: 700,
+                    fontSize: "10.5px",
+                    "&:hover": onViewNotSubmitted ? { bgcolor: "#fef3c7" } : undefined
+                  }}
+                />
+              ))}
+            </Box>
           </Box>
+          {onViewNotSubmitted && (
+            <Button
+              size="small"
+              variant="text"
+              onClick={onViewNotSubmitted}
+              sx={{
+                textTransform: "none",
+                fontWeight: 700,
+                fontSize: "11.5px",
+                color: "#b45309",
+                py: 0.2,
+                px: 1,
+                borderRadius: "6px",
+                whiteSpace: "nowrap",
+                "&:hover": { bgcolor: "#fef3c7" }
+              }}
+            >
+              View Not Submitted ({notSubmittedAggs.length}) →
+            </Button>
+          )}
         </Box>
       )}
 
