@@ -30,6 +30,7 @@ import AggregatorDetails from '&src/features/application-flow/AggregatorQuoteTab
 import AcceptedQuoteTable from '&src/features/application-flow/AcceptedQuoteTable';
 import POForm from '&src/features/application-flow/POForm';
 import usePOGenerator from "&src/hooks/usePOGenerator";
+import { getSecureItem } from '&src/utils/secureStorage';
 
 export default function WorkflowTabs() {
   const selectedApplication = useSelector(selectApplicationDetails);
@@ -142,7 +143,7 @@ export default function WorkflowTabs() {
   const stepHeader = getStepHeader();
   const userDetails = React.useMemo(() => {
     try {
-      return JSON.parse(sessionStorage.getItem('userDetails') || '{}');
+      return (getSecureItem('userDetails') || {});
     } catch {
       return {};
     }

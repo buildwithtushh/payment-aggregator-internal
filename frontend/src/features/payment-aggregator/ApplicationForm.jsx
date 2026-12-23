@@ -26,6 +26,7 @@ import MerchantIntegrationSection from '&src/features/payment-aggregator/Merchan
 import MerchantProjectionsSection from '&src/features/payment-aggregator/MerchantProjectionsSection';
 import MerchantDocumentsSection from '&src/features/payment-aggregator/MerchantDocumentsSection';
 import ApplicationFormActionButtons from '&src/features/payment-aggregator/ApplicationFormActionButtons';
+import { getSecureItem, getSecureRawItem } from '&src/utils/secureStorage';
 
 const footerCardSx = {
   p: { xs: 1.8, md: 2 },
@@ -176,14 +177,14 @@ export const ApplicationForm = ({
 
   const userDetails = useMemo(() => {
     try {
-      return JSON.parse(sessionStorage.getItem('userDetails') || '{}');
+      return (getSecureItem('userDetails') || {});
     } catch {
       return {};
     }
   }, []);
 
   const isAdmin = isUserAdmin(userDetails);
-  const currentRole = (sessionStorage.getItem('role') || userDetails?.role || userDetails?.LocationType || 'CO').toUpperCase();
+  const currentRole = (getSecureRawItem('role') || userDetails?.role || userDetails?.LocationType || 'CO').toUpperCase();
   const isBO = currentRole === 'BO';
   const isRO = currentRole === 'RO';
   const isZO = currentRole === 'ZO';
@@ -210,7 +211,7 @@ export const ApplicationForm = ({
     /submit|review|approv|sanction|quote|accept|reject|final|po issued/.test(normalizedStatus)
   );
   const isExistingApp = Boolean(updateDetails?.applicationId || values?.applicationId);
-  const isAdminViewMode = sessionStorage.getItem('adminViewMode') === 'true' || isCOViewOnly;
+  const isAdminViewMode = getSecureRawItem('adminViewMode') === 'true' || isCOViewOnly;
 
   // Once submitted, lock Sections 1-3 application fields for ALL roles (BO, RO, ZO, CO)
   const disabled = approvedByCO || isAdminViewMode || (isExistingApp && (isSubmitted || isRO || isZO));

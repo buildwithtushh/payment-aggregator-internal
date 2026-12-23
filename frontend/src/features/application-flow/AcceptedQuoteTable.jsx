@@ -44,6 +44,7 @@ import FileUploadOrView from "&src/components/FileUploadOrView";
 import FullScreenLoader from "&src/components/feedback/FullScreenLoader";
 import NoData from "&src/components/feedback/NoData";
 import useStatusWiseAlert from "&src/components/feedback/ToastNotifications/useStatusWiseAlert";
+import { getSecureItem, getSecureRawItem } from '&src/utils/secureStorage';
 
 // ---------------- COMPONENTS ----------------
 const AcceptedQuotationTable = ({ quoteDetails, compact = false }) => {
@@ -222,8 +223,8 @@ export const AcceptedQuoteTable = ({
 
   // Get user details from session storage
   const userDetails = useMemo(() => {
-    const stored = sessionStorage.getItem("userDetails");
-    return stored && JSON.parse(stored);
+    const stored = getSecureItem("userDetails");
+    return stored && (typeof stored === 'string' ? JSON.parse(stored) : stored);
   }, []);
 
   const { employeeName, pfId, department, branchName, branchLocation, role: userRole } = userDetails || {};
@@ -409,7 +410,7 @@ export const AcceptedQuoteTable = ({
 
     if (!accepted) return errorNotification("Please accept before proceeding");
 
-    const currentUserId = pfId || userDetails?.employeeId || sessionStorage.getItem('userId') || user_Id;
+    const currentUserId = pfId || userDetails?.employeeId || getSecureRawItem('userId') || user_Id;
     const isAdminUser = isUserAdmin(userDetails) || isAdmin;
 
     if (currentApp?.approvedByROId && currentApp?.approvedByROId !== currentUserId && !isAdminUser) {

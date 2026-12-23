@@ -9,6 +9,7 @@ import applicationServices from "&src/services/applications";
 import { applicationFormSchema } from "&src/utils/validationSchemas";
 import { useFormik } from "formik";
 import { useEffect, useMemo, useState } from "react";
+import { getSecureItem, getSecureRawItem } from '&src/utils/secureStorage';
 
 const useApplicationForm = ({
   updateDetails,
@@ -19,8 +20,8 @@ const useApplicationForm = ({
   // ⬇ Get user details from session storage
   const userDetails = useMemo(() => {
     try {
-      const stored = sessionStorage.getItem('userDetails');
-      return stored ? JSON.parse(stored) : {};
+      const stored = getSecureItem('userDetails');
+      return stored && typeof stored === 'object' ? stored : {};
     } catch {
       return {};
     }
@@ -53,7 +54,7 @@ const useApplicationForm = ({
   const branchId = userDetails?.branchId || userDetails?.Locationid || null;
   const regionId = userDetails?.regionId || userDetails?.RegionId || null;
   const zoneId = userDetails?.zoneId || userDetails?.ZoneId || null;
-  const currentRole = sessionStorage.getItem('role') || user_role || userDetails?.role || 'CO';
+  const currentRole = getSecureRawItem('role') || user_role || userDetails?.role || 'CO';
 
   const { errorNotification, successNotification } = useStatusWiseAlert();
   const [isLoading, setIsLoading] = useState(false);

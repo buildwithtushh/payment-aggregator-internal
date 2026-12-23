@@ -29,6 +29,7 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ROLE_NAV_ACCESS } from '&src/constants/PaymentAggregratorConstant';
 import { APPLICATION_ROUTES_URLS } from '&src/routes/routesConfig';
+import { getStoredItem, getSecureRawItem } from '&src/utils/storage';
 
 export const SIDEBAR_WIDTH = 260;
 export const COLLAPSED_WIDTH = 76;
@@ -40,36 +41,24 @@ const Sidebar = ({ open }) => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // 1. Reactive role tracking from Redux store & browser session
+  // 1. Reactive role tracking from Redux store & encrypted browser session
   const reduxRole = useSelector(selectUserRole);
 
   const [sessionRole, setSessionRole] = useState(() => {
-    return sessionStorage.getItem('role') || localStorage.getItem('role') || 'CO';
+    return getSecureRawItem('role') || 'CO';
   });
 
   const [userDetails, setUserDetails] = useState(() => {
-    try {
-      const stored = sessionStorage.getItem('userDetails') || localStorage.getItem('userDetails');
-      return stored ? JSON.parse(stored) : {};
-    } catch {
-      return {};
-    }
+    const stored = getStoredItem('userDetails');
+    return stored && typeof stored === 'object' ? stored : {};
   });
 
   // Re-sync instantly when session, token, or role changes (login, logout, switcher)
   useEffect(() => {
     const handleSessionChange = () => {
-      try {
-        const stored = sessionStorage.getItem('userDetails') || localStorage.getItem('userDetails');
-        if (stored) {
-          setUserDetails(JSON.parse(stored));
-        } else {
-          setUserDetails({});
-        }
-      } catch (e) {
-        console.debug('Sidebar session parse error:', e);
-      }
-      const newRole = sessionStorage.getItem('role') || localStorage.getItem('role') || 'CO';
+      const stored = getStoredItem('userDetails');
+      setUserDetails(stored && typeof stored === 'object' ? stored : {});
+      const newRole = getSecureRawItem('role') || 'CO';
       setSessionRole(newRole);
     };
 

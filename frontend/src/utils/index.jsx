@@ -245,8 +245,6 @@ export {
   resolveUserId,
 } from '&src/utils/auth';
 
-export { maskPAN, maskBankAccount, maskMobile, maskEmail } from '&src/utils/masking';
-
 export const getCurrentFinancialYear = () => {
   const today = new Date();
   const year = today.getFullYear();

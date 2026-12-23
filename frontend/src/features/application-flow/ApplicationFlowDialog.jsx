@@ -32,6 +32,7 @@ import WorkflowTabs from '&src/features/application-flow/WorkflowTabs';
 import ApplicationHelpdeskSection from '&src/features/application-flow/ApplicationHelpdeskSection';
 import useStatusWiseAlert from "&src/components/feedback/ToastNotifications/useStatusWiseAlert";
 import { isUserAdmin, isUserReadOnly } from "&src/utils";
+import { getSecureItem, getSecureRawItem } from '&src/utils/secureStorage';
 
 // Slide transition from bottom for full-screen dialog
 const Transition = React.forwardRef(function Transition(props, ref) {
@@ -44,12 +45,12 @@ export default function ApplicationFlowDialog() {
   const application = useSelector(selectApplicationDetails);
   const currentStep = useSelector(selectCurrentStep);
   const isLoading = useSelector(selectFlowLoading);
-  const userRole = useSelector(selectUserRole) || sessionStorage.getItem('role') || 'CO';
+  const userRole = useSelector(selectUserRole) || getSecureRawItem('role') || 'CO';
   const isCO = userRole === 'CO' || userRole === 'ADMIN';
 
   const userDetails = React.useMemo(() => {
     try {
-      return JSON.parse(sessionStorage.getItem('userDetails') || '{}');
+      return (getSecureItem('userDetails') || {});
     } catch {
       return {};
     }
@@ -81,7 +82,7 @@ export default function ApplicationFlowDialog() {
     }
     setSubmittingReject(true);
     try {
-      const userDetails = JSON.parse(sessionStorage.getItem('userDetails') || '{}');
+      const userDetails = (getSecureItem('userDetails') || {});
       const approverId = userDetails.pfNumber || userDetails.employeeId || 'CO User';
       await dispatch(updateApplicationWorkflow({
         applicationId: application.applicationId,

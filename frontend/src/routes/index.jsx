@@ -21,7 +21,7 @@ const RouteTitle = ({ title, children }) => {
 };
 
 const ProtectedRoute = ({ element, allowedRoles, userRole, redirectTo }) => {
-  const role = userRole || sessionStorage.getItem('role') || localStorage.getItem('role') || 'CO';
+  const role = userRole || getCookie('role') || 'CO';
   if (allowedRoles && role !== 'ADMIN' && !allowedRoles.includes(role)) {
     return <Navigate to={redirectTo || APPLICATION_ROUTES_URLS.ACCESS_DENIED} replace />;
   }
@@ -94,22 +94,12 @@ const ProtectedRoutes = ({ userRole }) => {
 
 const checkIsAuthenticated = () => {
   if (typeof window === 'undefined') return false;
-  return Boolean(
-    getCookie('accessToken') ||
-    sessionStorage.getItem('accessToken') ||
-    localStorage.getItem('accessToken')
-  );
+  return Boolean(getCookie('accessToken'));
 };
 
 const getEffectiveUserRole = () => {
   if (typeof window === 'undefined') return 'CO';
-  return (
-    sessionStorage.getItem('role') ||
-    localStorage.getItem('role') ||
-    getCookie('role') ||
-    user_role ||
-    'CO'
-  );
+  return getCookie('role') || user_role || 'CO';
 };
 
 const RoutingProvider = () => {

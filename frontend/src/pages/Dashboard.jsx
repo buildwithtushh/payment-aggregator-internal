@@ -46,6 +46,7 @@ import { selectUserRole, selectDialogOpen, openWorkflowDialog, fetchApplicationD
 import { exportApplicationsToExcel } from '&src/utils/excelExport';
 import applicationServices from '&src/services/applications';
 import { getCurrentFinancialYear, isUserReadOnly } from '&src/utils';
+import { getSecureItem, getSecureRawItem } from '&src/utils/secureStorage';
 
 export default function Dashboard() {
   const theme = useTheme();
@@ -76,12 +77,12 @@ export default function Dashboard() {
   const [stageMetrics, setStageMetrics] = useState(null);
 
   const { successNotification, errorNotification } = useStatusWiseAlert();
-  const userRole = useSelector(selectUserRole) || sessionStorage.getItem('role') || 'BO';
+  const userRole = useSelector(selectUserRole) || getSecureRawItem('role') || 'BO';
   const isBO = userRole === 'BO';
 
   const userDetails = useMemo(() => {
     try {
-      return JSON.parse(sessionStorage.getItem('userDetails') || '{}');
+      return (getSecureItem('userDetails') || {});
     } catch {
       return {};
     }

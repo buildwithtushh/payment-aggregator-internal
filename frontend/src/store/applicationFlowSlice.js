@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import applicationServices from '&src/services/applications';
+import { getSecureRawItem } from '&src/utils/secureStorage';
 
 // Async thunk to fetch latest application details by ID
 export const fetchApplicationDetails = createAsyncThunk(
@@ -110,7 +111,7 @@ const getWorkflowSteps = (app) => {
 const initialState = {
   selectedApplication: null,
   dialogOpen: false,
-  userRole: sessionStorage.getItem("role") || "",
+  userRole: getSecureRawItem("role") || "",
   currentStep: 0,
   currentWorkflow: [],
   isLoading: false,

@@ -1,13 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import locationServices from '&src/services/locationServices';
+import {
+  getSecureItem,
+  getSecureRawItem,
+  setSecureItem,
+  removeSecureItem,
+  flushSecureStorage,
+} from '&src/utils/secureStorage';
 
 /**
  * Custom hook encapsulating the business logic for the Admin Role & Location Switcher.
  * Handles role changes, hierarchical location data fetching (Zone -> Region -> Branch),
- * validation, and session persistence.
+ * validation, and encrypted session persistence.
  */
 export const useAdminRoleSwitcher = ({ open, currentUser, onClose }) => {
-  const [role, setRole] = useState(currentUser?.role || sessionStorage.getItem('role') || 'CO');
+  const [role, setRole] = useState(currentUser?.role || getSecureRawItem('role') || 'CO');
   const [validationError, setValidationError] = useState('');
 
   // Location master datasets from API
@@ -89,7 +96,7 @@ export const useAdminRoleSwitcher = ({ open, currentUser, onClose }) => {
   // Initial load when modal opens
   useEffect(() => {
     if (open) {
-      const curRole = currentUser?.role || sessionStorage.getItem('role') || 'CO';
+      const curRole = currentUser?.role || getSecureRawItem('role') || 'CO';
       setRole(curRole);
       setValidationError('');
 
@@ -179,8 +186,8 @@ export const useAdminRoleSwitcher = ({ open, currentUser, onClose }) => {
    */
   const persistOriginalUserIfUnset = () => {
     try {
-      if (!sessionStorage.getItem('originalUserDetails') && currentUser) {
-        sessionStorage.setItem('originalUserDetails', JSON.stringify(currentUser));
+      if (!getSecureItem('originalUserDetails', { session: true, persist: true }) && currentUser) {
+        setSecureItem('originalUserDetails', currentUser, { session: true, persist: true });
       }
     } catch {
       // ignore storage errors
@@ -188,10 +195,10 @@ export const useAdminRoleSwitcher = ({ open, currentUser, onClose }) => {
   };
 
   /**
-   * Validates required hierarchy fields for CO/ZO/RO/BO, updates session/local storage
+   * Validates required hierarchy fields for CO/ZO/RO/BO, updates encrypted session/local storage
    * with the simulated office scope, and reloads the dashboard view.
    */
-  const handleApply = () => {
+  const handleApply = async () => {
     if (role === 'ZO' && !selectedZone) {
       setValidationError('Please select a Zone to continue.');
       return;
@@ -247,17 +254,17 @@ export const useAdminRoleSwitcher = ({ open, currentUser, onClose }) => {
       Branch_Name: bName,
     };
 
-    sessionStorage.setItem('role', role);
+    setSecureItem('role', role, { session: true, persist: true });
     if (role === 'RO' || role === 'ZO' || role === 'BO') {
-      sessionStorage.setItem('simulatedRegion', rName || zName);
-      sessionStorage.setItem('adminViewMode', 'true');
+      setSecureItem('simulatedRegion', rName || zName, { session: true, persist: false });
+      setSecureItem('adminViewMode', 'true', { session: true, persist: false });
     } else {
-      sessionStorage.removeItem('simulatedRegion');
-      sessionStorage.removeItem('adminViewMode');
+      removeSecureItem('simulatedRegion', { session: true, persist: false });
+      removeSecureItem('adminViewMode', { session: true, persist: false });
     }
 
-    sessionStorage.setItem('userDetails', JSON.stringify(updated));
-    localStorage.setItem('userDetails', JSON.stringify(updated));
+    setSecureItem('userDetails', updated, { session: true, persist: true });
+    await flushSecureStorage();
     window.dispatchEvent(new Event('user-session-changed'));
     window.dispatchEvent(new Event('storage'));
     if (onClose) onClose();
@@ -267,16 +274,9 @@ export const useAdminRoleSwitcher = ({ open, currentUser, onClose }) => {
   /**
    * Restores the original Central Office session profile saved prior to role switching.
    */
-  const handleResetToDefault = () => {
-    let originalUser = null;
-    try {
-      const stored = sessionStorage.getItem('originalUserDetails');
-      if (stored) originalUser = JSON.parse(stored);
-    } catch {
-      originalUser = null;
-    }
-
-    const baseUser = originalUser || currentUser || {};
+  const handleResetToDefault = async () => {
+    const originalUser = getSecureItem('originalUserDetails', { session: true, persist: true });
+    const baseUser = (originalUser && typeof originalUser === 'object' ? originalUser : null) || currentUser || {};
     const defaultProfile = {
       ...baseUser,
       role: 'CO',
@@ -291,11 +291,11 @@ export const useAdminRoleSwitcher = ({ open, currentUser, onClose }) => {
       branchName: baseUser.branchName || baseUser.Branch_Name || defaultCoBranchName,
       Branch_Name: baseUser.Branch_Name || baseUser.branchName || defaultCoBranchName,
     };
-    sessionStorage.setItem('role', 'CO');
-    sessionStorage.removeItem('simulatedRegion');
-    sessionStorage.removeItem('adminViewMode');
-    sessionStorage.setItem('userDetails', JSON.stringify(defaultProfile));
-    localStorage.setItem('userDetails', JSON.stringify(defaultProfile));
+    setSecureItem('role', 'CO', { session: true, persist: true });
+    removeSecureItem('simulatedRegion', { session: true, persist: false });
+    removeSecureItem('adminViewMode', { session: true, persist: false });
+    setSecureItem('userDetails', defaultProfile, { session: true, persist: true });
+    await flushSecureStorage();
     window.dispatchEvent(new Event('user-session-changed'));
     window.dispatchEvent(new Event('storage'));
     if (onClose) onClose();

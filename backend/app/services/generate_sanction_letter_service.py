@@ -77,7 +77,7 @@ class SanctionLetterService:
         p.paragraph_format.space_before = Pt(2)
         p.paragraph_format.space_after = Pt(6)
 
-        run = p.add_run("Neo Banking & Emerging Technologies Department, Central Office")
+        run = p.add_run("Neo Banking & Emerging Technology Department, Central Office")
         run.bold = True
         run.font.name = self.FONT_FAMILY
         run.font.size = self.FONT_SUBTITLE
@@ -431,7 +431,7 @@ class SanctionLetterService:
         r_coord = p_coord.add_run(
             f"Kindly advise RCC team to coordinate with {agg_contact}, Mobile {agg_mobile}, Email id: {agg_email} "
             f"from {legal_agg_name}, for executing the necessary integration and agreement. "
-            f"Necessary agreement needs to be executed with the Client."
+            # f"Necessary agreement needs to be executed with the Client."
         )
         r_coord.font.name = self.FONT_FAMILY
         r_coord.font.size = Pt(10)

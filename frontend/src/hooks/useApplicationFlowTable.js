@@ -6,6 +6,7 @@ import useQueryWebSocket from '&src/hooks/useQueryWebSocket';
 import { isUserAdmin } from '&src/utils';
 import applicationServices from '&src/services/applications';
 import useStatusWiseAlert from '&src/components/feedback/ToastNotifications/useStatusWiseAlert';
+import { getSecureItem, getSecureRawItem } from '&src/utils/secureStorage';
 
 /**
  * Custom hook encapsulating state, rejection flow, sanction letter download,
@@ -13,14 +14,14 @@ import useStatusWiseAlert from '&src/components/feedback/ToastNotifications/useS
  */
 export const useApplicationFlowTable = ({ onRefresh }) => {
   const dispatch = useDispatch();
-  const userRole = useSelector(selectUserRole) || sessionStorage.getItem('role') || 'CO';
+  const userRole = useSelector(selectUserRole) || getSecureRawItem('role') || 'CO';
   const [expandedRow, setExpandedRow] = useState(null);
   const { generatePO } = usePOGenerator();
   const { successNotification, errorNotification } = useStatusWiseAlert();
 
   const userDetails = useMemo(() => {
     try {
-      return JSON.parse(sessionStorage.getItem('userDetails') || '{}');
+      return (getSecureItem('userDetails') || {});
     } catch {
       return {};
     }
@@ -49,7 +50,7 @@ export const useApplicationFlowTable = ({ onRefresh }) => {
   const [queryBadgeMap, setQueryBadgeMap] = useState({});
 
   const effectiveRole = useMemo(() => {
-    const r = String(userRole || sessionStorage.getItem('role') || 'CO').toUpperCase().trim();
+    const r = String(userRole || getSecureRawItem('role') || 'CO').toUpperCase().trim();
     return r === 'ADMIN' ? 'CO' : r;
   }, [userRole]);
 

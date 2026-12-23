@@ -1,3 +1,5 @@
+import { getSecureItem, getSecureRawItem } from '&src/utils/secureStorage';
+
 /**
  * RBI & Admin Permissions Configuration
  * All privileged user IDs (admins, role switchers, read-only officers) are read strictly
@@ -23,22 +25,21 @@ export const ROLE_SWITCHER_USERS = parseEnvUserList(import.meta.env.VITE_ROLE_SW
 export const READ_ONLY_USERS = parseEnvUserList(import.meta.env.VITE_READ_ONLY_USERS);
 
 /**
- * Safely reads and parses a JSON payload from browser sessionStorage.
+ * Safely reads and parses a JSON payload from encrypted browser storage.
  * @param {string} key - Storage key name.
  * @returns {object|null} Parsed object or null if absent/invalid.
  */
 const readStoredJson = (key) => {
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return null;
-    const stored = window.sessionStorage.getItem(key);
-    return stored ? JSON.parse(stored) : null;
+    const val = getSecureItem(key);
+    return val && typeof val === 'object' ? val : null;
   } catch {
     return null;
   }
 };
 
 /**
- * Resolves the effective PF/Employee ID from an explicit user object or sessionStorage.
+ * Resolves the effective PF/Employee ID from an explicit user object or encrypted storage.
  * @param {object} [userDetails] - Optional user profile object.
  * @returns {string} Trimmed employee/PF identifier.
  */
@@ -49,9 +50,8 @@ export const resolveUserId = (userDetails) => {
       user?.EmployeeId ||
       user?.employeeId ||
       user?.pfNumber ||
-      (typeof window !== 'undefined' && window.sessionStorage
-        ? window.sessionStorage.getItem('userId') || window.sessionStorage.getItem('user_id')
-        : '') ||
+      getSecureRawItem('userId') ||
+      getSecureRawItem('user_id') ||
       ''
   ).trim();
 };
@@ -67,7 +67,7 @@ export const isUserAdmin = (userDetails) => {
   const userRole = String(
     user?.role ||
       user?.LocationType ||
-      (typeof window !== 'undefined' && window.sessionStorage ? window.sessionStorage.getItem('role') : '') ||
+      getSecureRawItem('role') ||
       ''
   )
     .toUpperCase()
@@ -116,9 +116,7 @@ export const getCurrentUserIdentity = (userDetails) => {
   const user = userDetails || readStoredJson('userDetails') || {};
   const pfId = resolveUserId(user);
   const role = String(
-    (typeof window !== 'undefined' && window.sessionStorage
-      ? window.sessionStorage.getItem('role')
-      : '') ||
+    getSecureRawItem('role') ||
       user?.role ||
       user?.locationType ||
       user?.LocationType ||

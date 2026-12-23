@@ -214,7 +214,7 @@ def render_quote_request_email(
 
     manager_name = c_data.get("managerName") or "Shraddha Saxena"
     manager_desig = c_data.get("managerDesignation") or "Manager"
-    manager_dept = c_data.get("managerDept") or "Neo Banking & Emerging Technologies"
+    manager_dept = c_data.get("managerDept") or "Neo Banking & Emerging Technology"
     manager_office = c_data.get("managerOffice") or "Central Office, Mumbai"
     manager_phone = c_data.get("managerPhone") or "022-49197333"
 
@@ -396,7 +396,7 @@ def render_quote_request_email(
 
     text_content = f"""
 CENTRAL BANK OF INDIA - PAYMENT AGGREGATOR PORTAL
-Digital Payment & Transaction Banking Department, Central Office, Mumbai
+Neo Banking & Emerging Technology Department, Central Office, Mumbai
 ----------------------------------------------------------------------
 QUOTATION REQUEST: M/s {cust_name} (Application #{app_id})
 
@@ -513,7 +513,7 @@ def render_po_issuance_email(
 
     text_content = f"""
 CENTRAL BANK OF INDIA - PAYMENT AGGREGATOR PORTAL
-Digital Payment & Transaction Banking Department, Central Office, Mumbai
+Neo Banking & Emerging Technology Department, Central Office, Mumbai
 ----------------------------------------------------------------------
 QUOTATION ACCEPTED: APPLICATION #{app_id}
 
@@ -528,7 +528,7 @@ DETAILS:
 Kindly proceed with the onboarding and payment gateway integration setup.
 
 Thanks & Regards,
-Digital Payment & Transaction Banking Department
+Neo Banking & Emerging Technology Department
 Central Bank of India, Central Office, Mumbai
 """
 
@@ -626,7 +626,7 @@ def render_quote_regret_email(
 
     text_content = f"""
 CENTRAL BANK OF INDIA - PAYMENT AGGREGATOR PORTAL
-Digital Payment & Transaction Banking Department, Central Office, Mumbai
+Neo Banking & Emerging Technology Department, Central Office, Mumbai
 ----------------------------------------------------------------------
 QUOTATION REJECTED: APPLICATION #{app_id}
 
@@ -643,7 +643,7 @@ We regret to inform you that your quotation was not selected for this applicatio
 We appreciate your participation and look forward to collaborating on future opportunities.
 
 Thanks & Regards,
-Digital Payment & Transaction Banking Department
+Neo Banking & Emerging Technology Department
 Central Bank of India, Central Office, Mumbai
 """
 
@@ -666,7 +666,7 @@ def render_aggregator_onboarding_email(
     portal_url: str = "http://localhost:5174",
     manager_name: str = "Shraddha Saxena",
     manager_desig: str = "Manager",
-    manager_dept: str = "Neo Banking & Emerging Technologies",
+    manager_dept: str = "Neo Banking & Emerging Technology",
     manager_office: str = "Central Office, Mumbai"
 ) -> Dict[str, str]:
     """
@@ -788,7 +788,7 @@ def render_password_reset_confirmation_email(
     contact_person: Optional[str],
     email: str,
     manager_name: str = "Shraddha Saxena",
-    manager_dept: str = "Neo Banking & Emerging Technologies"
+    manager_dept: str = "Neo Banking & Emerging Technology"
 ) -> Dict[str, str]:
     """
     Renders password change confirmation security email.
@@ -936,7 +936,7 @@ Your quotation for Merchant Application #{app_id} ({cust_name}) was successfully
 Status: Under Review (Central Office)
 
 Thanks & Regards,
-Digital Payment & Transaction Banking Department
+Neo Banking & Emerging Technology Department
 Central Bank of India, Central Office, Mumbai
 """
 

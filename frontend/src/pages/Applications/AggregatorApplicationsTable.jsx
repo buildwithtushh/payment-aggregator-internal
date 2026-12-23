@@ -39,6 +39,7 @@ import StatusChipOrSelect from '&src/components/table/common/StatusChipOrSelect'
 import NoData from '&src/components/feedback/NoData';
 import { openWorkflowDialog, selectUserRole } from '&src/store/applicationFlowSlice';
 import { formatDateOnly, formatTimeOnly } from '&src/utils';
+import { getSecureRawItem } from '&src/utils/secureStorage';
 
 export default function AggregatorApplicationsTable({
   aggregators = [],
@@ -48,7 +49,7 @@ export default function AggregatorApplicationsTable({
 }) {
   const theme = useTheme();
   const dispatch = useDispatch();
-  const userRole = useSelector(selectUserRole) || sessionStorage.getItem('role') || 'CO';
+  const userRole = useSelector(selectUserRole) || getSecureRawItem('role') || 'CO';
   const isCO = userRole === 'CO' || userRole === 'ADMIN';
 
   const [expandedAggregatorId, setExpandedAggregatorId] = useState(null);

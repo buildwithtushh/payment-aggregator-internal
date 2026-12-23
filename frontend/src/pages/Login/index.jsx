@@ -59,10 +59,7 @@ const LoginModule = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const token =
-      getCookie('accessToken') ||
-      sessionStorage.getItem('accessToken') ||
-      localStorage.getItem('accessToken');
+    const token = getCookie('accessToken');
     if (token) {
       navigate(APPLICATION_ROUTES_URLS.DASHBOARD, { replace: true });
     }

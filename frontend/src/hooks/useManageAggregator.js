@@ -4,6 +4,7 @@ import useStatusWiseAlert from '&src/components/feedback/ToastNotifications/useS
 import manageAggregatorServices from '&src/services/manageAggregator';
 import { isUserAdmin, isUserReadOnly } from '&src/utils';
 import { exportAggregatorsToExcel } from '&src/utils/excelExport';
+import { getSecureItem } from '&src/utils/secureStorage';
 
 const extractApiError = (err, fallback) =>
   err?.response?.data?.detail ||
@@ -40,7 +41,7 @@ export default function useManageAggregator() {
   // Admin user verification (read-only users cannot perform mutations)
   const userDetails = useMemo(() => {
     try {
-      return JSON.parse(sessionStorage.getItem('userDetails') || '{}');
+      return (getSecureItem('userDetails') || {});
     } catch {
       return {};
     }

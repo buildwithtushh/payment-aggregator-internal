@@ -1,7 +1,7 @@
 import useStatusWiseAlert from "&src/components/feedback/ToastNotifications/useStatusWiseAlert";
 import { APPLICATION_ROUTES_URLS } from "&src/routes/routesConfig";
 import AuthServices from "&src/services/authServices";
-import { setStoredItem } from "&src/utils/storage";
+import { setStoredItem, flushSecureStorage, removeItem } from "&src/utils/storage";
 import { setCookies, clearAllCookie } from "&src/utils/cookies";
 import { getLoginSchema } from "&src/utils/validationSchemas";
 import { setUserRole } from "&src/store/applicationFlowSlice";
@@ -192,14 +192,10 @@ export const useLogin = () => {
 
       setStoredItem("accessToken", token);
       setStoredItem("userDetails", userDetails);
+      setStoredItem("originalUserDetails", userDetails);
       setStoredItem("role", role);
       setStoredItem("userId", userDetails?.pfId || userDetails?.employeeId || cleanUsername);
-
-      sessionStorage.setItem("accessToken", token);
-      sessionStorage.setItem("userDetails", JSON.stringify(userDetails));
-      sessionStorage.setItem("originalUserDetails", JSON.stringify(userDetails));
-      sessionStorage.setItem("role", role);
-      sessionStorage.setItem("userId", userDetails?.pfId || userDetails?.employeeId || cleanUsername);
+      await flushSecureStorage();
 
       try {
         dispatch(setUserRole(role));
@@ -235,11 +231,11 @@ export const useLogin = () => {
 
   const logout = () => {
     clearAllCookie();
-    sessionStorage.clear();
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("userDetails");
-    localStorage.removeItem("role");
-    localStorage.removeItem("userId");
+    removeItem("accessToken");
+    removeItem("userDetails");
+    removeItem("originalUserDetails");
+    removeItem("role");
+    removeItem("userId");
     window.dispatchEvent(new Event("user-session-changed"));
     window.location.href = APPLICATION_ROUTES_URLS.LOGIN;
   };

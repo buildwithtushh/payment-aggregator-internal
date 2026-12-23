@@ -4,7 +4,6 @@ import time
 from datetime import datetime
 from app.database.engine import SessionLocal
 from app.model.models import ApplicationAuditLogInDB
-from app.core.compliance import sanitize_audit_details
 
 class GlobalAuditMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
@@ -32,8 +31,8 @@ class GlobalAuditMiddleware(BaseHTTPMiddleware):
                     app_id = int(p)
                     break
 
-            action = sanitize_audit_details(f"{method} {path}")
-            details = sanitize_audit_details(f"Status Code: {status_code} | Execution Time: {process_time_ms}ms")
+            action = f"{method} {path}"
+            details = f"Status Code: {status_code} | Execution Time: {process_time_ms}ms"
 
             db = SessionLocal()
             try:

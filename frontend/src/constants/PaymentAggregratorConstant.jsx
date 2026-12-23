@@ -2,13 +2,14 @@ import CenterAlign from "&src/components/table/common/CenterAlign";
 import StatusChipOrSelect from "&src/components/table/common/StatusChipOrSelect";
 import { APPLICATION_ROUTES_URLS } from "&src/routes/routesConfig";
 import { formatDateAndTime } from "&src/utils";
+import { getSecureRawItem } from "&src/utils/secureStorage";
 import { DashboardRounded, Groups2, HelpCenterRounded, Description as DescriptionIcon, RateReview as RateReviewIcon, ForwardToInbox as ForwardToInboxIcon, Upload as UploadIcon, Calculate as CalculateIcon, ThumbUpAlt as ThumbUpAltIcon, FactCheck as FactCheckIcon } from "@mui/icons-material";
 import { TextField } from "@mui/material";
 
-export const user_Id = sessionStorage.getItem('userId');
+export const user_Id = getSecureRawItem('userId');
 
 
-export const user_role = sessionStorage.getItem('role');
+export const user_role = getSecureRawItem('role');
 
 export const isBO = user_role === 'BO'
 export const isRO = user_role === 'RO'

@@ -77,7 +77,7 @@ class PurchaseOrderService:
         p.paragraph_format.space_before = Pt(2)
         p.paragraph_format.space_after = Pt(6)
 
-        run = p.add_run("Neo Banking & Emerging Technologies Department, Central Office")
+        run = p.add_run("Neo Banking & Emerging Technology Department, Central Office")
         run.bold = True
         run.font.name = self.FONT_FAMILY
         run.font.size = self.FONT_SUBTITLE

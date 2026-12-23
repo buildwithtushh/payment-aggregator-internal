@@ -69,11 +69,7 @@ export const clearApiCache = () => {
  */
 const setHeaders = (config, isTokenRequired = true) => {
   if (isTokenRequired) {
-    const token =
-      getCookie('accessToken') ||
-      (typeof window !== 'undefined'
-        ? sessionStorage.getItem('accessToken') || localStorage.getItem('accessToken')
-        : null);
+    const token = getCookie('accessToken');
     if (token) {
       config.headers['Authorization'] = `Bearer ${token}`;
     }

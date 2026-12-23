@@ -27,7 +27,7 @@ const BrandingHeader = ({ isResponsive = true }) => {
         }}
       />
 
-      {/* TEXT SECTION: Payment Aggregator Portal above Neo Banking & Emerging Technologies */}
+      {/* TEXT SECTION: Payment Aggregator Portal above Neo Banking & Emerging Technology */}
       <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         {/* Line 1: Portal Branding */}
         <Typography
@@ -54,7 +54,7 @@ const BrandingHeader = ({ isResponsive = true }) => {
             letterSpacing: '0.3px',
           }}
         >
-          Neo Banking & Emerging Technologies
+          Neo Banking & Emerging Technology
         </Typography>
       </Box>
     </Box>

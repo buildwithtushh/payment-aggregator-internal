@@ -35,6 +35,7 @@ import SectionHeader from '&src/components/Headers/SectionHeader';
 import useStatusWiseAlert from '&src/components/feedback/ToastNotifications/useStatusWiseAlert';
 import { isUserAdmin } from "&src/utils/auth";
 import { baseApi } from '&src/services/axiosConfig';
+import { getSecureRawItem } from '&src/utils/secureStorage';
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_EXTENSIONS = ['.doc', '.docx'];
@@ -88,8 +89,8 @@ export default function AnnexuresPage() {
   const fileInputRef = useRef(null);
   const { errorNotification, successNotification } = useStatusWiseAlert();
 
-  const userRole = (sessionStorage.getItem('role') || 'BO').toUpperCase();
-  const currentUserId = String(sessionStorage.getItem('userId') || '');
+  const userRole = (getSecureRawItem('role') || 'BO').toUpperCase();
+  const currentUserId = String(getSecureRawItem('userId') || '');
   const canManage = userRole === 'CO' || userRole === 'ADMIN' || isUserAdmin();
 
   const fetchAnnexures = async () => {

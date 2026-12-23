@@ -31,6 +31,7 @@ import { selectUserRole, selectDialogOpen, openWorkflowDialog } from '&src/store
 import { exportApplicationsToExcel } from '&src/utils/excelExport';
 import { getCurrentFinancialYear } from '&src/utils';
 import AggregatorApplicationsTable from '&src/pages/Applications/AggregatorApplicationsTable';
+import { getSecureItem, getSecureRawItem } from '&src/utils/secureStorage';
 
 export default function Applications() {
   const theme = useTheme();
@@ -57,14 +58,14 @@ export default function Applications() {
   const [totalRecords, setTotalRecords] = useState(0);
 
   const { successNotification, errorNotification } = useStatusWiseAlert();
-  const userRole = useSelector(selectUserRole) || sessionStorage.getItem('role') || 'BO';
+  const userRole = useSelector(selectUserRole) || getSecureRawItem('role') || 'BO';
   const isBO = userRole === 'BO';
 
   const { aggregatorDetails, fetchAllAggregators } = useAggregatorDetails();
 
   const userDetails = useMemo(() => {
     try {
-      return JSON.parse(sessionStorage.getItem('userDetails') || '{}');
+      return (getSecureItem('userDetails') || {});
     } catch {
       return {};
     }

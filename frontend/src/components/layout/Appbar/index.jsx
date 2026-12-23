@@ -37,6 +37,7 @@ import BrandingHeader from '&src/components/common/PageHeader/BrandingHeader';
 import AdminRoleSwitcherModal from '&src/components/modal/AdminRoleSwitcherModal';
 import { APPLICATION_ROUTES_URLS } from '&src/routes/routesConfig';
 import { clearAllCookie } from '&src/utils/cookies';
+import { getStoredItem, setStoredItem, getSecureRawItem } from '&src/utils/storage';
 import { canUserSwitchRole } from '&src/utils';
 
 const Navbar = ({ onDrawerToggle }) => {
@@ -47,28 +48,20 @@ const Navbar = ({ onDrawerToggle }) => {
   const navigate = useNavigate();
 
   const [userDetails, setUserDetails] = useState(() => {
-    try {
-      const stored = sessionStorage.getItem('userDetails');
-      return stored ? JSON.parse(stored) : {};
-    } catch {
-      return {};
-    }
+    const stored = getStoredItem('userDetails');
+    return stored && typeof stored === 'object' ? stored : {};
   });
 
   const [role, setRole] = useState(() => {
-    return sessionStorage.getItem('role') || userDetails?.role || localStorage.getItem('role') || 'CO';
+    return getSecureRawItem('role') || userDetails?.role || 'CO';
   });
 
   useEffect(() => {
     const handleSessionChange = () => {
-      try {
-        const stored = sessionStorage.getItem('userDetails');
-        if (stored) setUserDetails(JSON.parse(stored));
-        const newRole = sessionStorage.getItem('role') || 'CO';
-        setRole(newRole);
-      } catch (e) {
-        console.debug('Session update parse error', e);
-      }
+      const stored = getStoredItem('userDetails');
+      if (stored && typeof stored === 'object') setUserDetails(stored);
+      const newRole = getSecureRawItem('role') || 'CO';
+      setRole(newRole);
     };
     window.addEventListener('user-session-changed', handleSessionChange);
     window.addEventListener('storage', handleSessionChange);
@@ -78,7 +71,7 @@ const Navbar = ({ onDrawerToggle }) => {
     };
   }, []);
 
-  const pfId = userDetails?.pfId || sessionStorage.getItem('userId') || '';
+  const pfId = userDetails?.pfId || getSecureRawItem('userId') || '';
 
   const employeeName =
     userDetails?.employeeName ||
@@ -116,12 +109,8 @@ const Navbar = ({ onDrawerToggle }) => {
   const [notifAnchor, setNotifAnchor] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [readNotifIds, setReadNotifIds] = useState(() => {
-    try {
-      const stored = localStorage.getItem('readNotificationIds');
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
+    const stored = getStoredItem('readNotificationIds');
+    return Array.isArray(stored) ? stored : [];
   });
 
   // Real-time workflow notifications (temporarily disabled for current phase)
@@ -142,7 +131,7 @@ const Navbar = ({ onDrawerToggle }) => {
     const newReadIds = Array.from(new Set([...readNotifIds, item.id]));
     setReadNotifIds(newReadIds);
     try {
-      localStorage.setItem('readNotificationIds', JSON.stringify(newReadIds));
+      setStoredItem('readNotificationIds', newReadIds, { session: false, persist: true });
       if (item.rawId || (item.id && String(item.id).startsWith('db_notif_'))) {
         await applicationServices.markNotificationRead(item.id);
       }
@@ -161,7 +150,7 @@ const Navbar = ({ onDrawerToggle }) => {
     const newReadIds = Array.from(new Set([...readNotifIds, ...allIds]));
     setReadNotifIds(newReadIds);
     try {
-      localStorage.setItem('readNotificationIds', JSON.stringify(newReadIds));
+      setStoredItem('readNotificationIds', newReadIds, { session: false, persist: true });
       await applicationServices.markAllNotificationsRead({ userRole: role, regionName, branchName });
     } catch (e) {
       console.debug('Failed to mark all notifications read', e);
@@ -170,7 +159,6 @@ const Navbar = ({ onDrawerToggle }) => {
 
   const handleLogout = () => {
     clearAllCookie();
-    sessionStorage.clear();
     window.location.href = APPLICATION_ROUTES_URLS.LOGIN;
   };
 

@@ -1,4 +1,5 @@
 import * as Yup from "yup";
+import { getSecureRawItem } from "&src/utils/secureStorage";
 
 // Alphanumeric regex (allows letters and numbers only, no special characters)
 export const isAlphanumeric = /^[a-zA-Z0-9]+$/;
@@ -98,7 +99,7 @@ export const applicationFormSchema = (user_role) => {
     }),
 
     //  Conditionally add file validations based on dynamic role
-    ...(user_role === "BO" || sessionStorage.getItem('role') === "BO"
+    ...(user_role === "BO" || getSecureRawItem('role') === "BO"
       ? {
         kycFile: Yup.mixed().required("KYC File is required"),
         kycDocumentType: Yup.string().required("Please select at least one KYC Document Type"),
@@ -123,7 +124,7 @@ export const applicationFormSchema = (user_role) => {
       }
       : {}),
 
-    ...(user_role === "RO" || sessionStorage.getItem('role') === "RO"
+    ...(user_role === "RO" || getSecureRawItem('role') === "RO"
       ? {
         rhRecommendationFile: Yup.mixed().nullable().notRequired(),
         rhRecommendationType: Yup.string().nullable().notRequired(),
@@ -131,7 +132,7 @@ export const applicationFormSchema = (user_role) => {
       }
       : {}),
 
-    ...(user_role === "ZO" || sessionStorage.getItem('role') === "ZO"
+    ...(user_role === "ZO" || getSecureRawItem('role') === "ZO"
       ? {
         zhRecommendationFile: Yup.mixed().nullable().notRequired(),
         zhRecommendationType: Yup.string().nullable().notRequired(),

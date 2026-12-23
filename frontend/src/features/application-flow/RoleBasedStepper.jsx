@@ -17,6 +17,7 @@ import { stepConnectorClasses } from '@mui/material/StepConnector';
 import { TouchAppRounded } from '@mui/icons-material';
 import { useSelector } from 'react-redux';
 import { selectUserRole } from '&src/store/applicationFlowSlice';
+import { getSecureRawItem } from '&src/utils/secureStorage';
 
 // ------------------------------------------------------
 //  Animations & Visual Dynamics
@@ -108,9 +109,9 @@ export default function RoleBasedStepper({
   let userRole = 'CO';
   try {
     const reduxRole = useSelector(selectUserRole);
-    userRole = reduxRole || sessionStorage.getItem('role') || 'CO';
+    userRole = reduxRole || getSecureRawItem('role') || 'CO';
   } catch {
-    userRole = sessionStorage.getItem('role') || 'CO';
+    userRole = getSecureRawItem('role') || 'CO';
   }
 
   // Preserve canonical stageIndex (0-6) on every step before any role filtering

@@ -137,11 +137,10 @@ export default function RfqDetails({ profile }) {
 
       {notificationMsg && (
         <div
-          className={`p-4 rounded-xl border text-xs font-semibold flex items-start space-x-2.5 ${
-            notificationMsg.type === 'success'
+          className={`p-4 rounded-xl border text-xs font-semibold flex items-start space-x-2.5 ${notificationMsg.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : 'bg-red-50 border-red-200 text-[#C8102E]'
-          }`}
+            }`}
         >
           {notificationMsg.type === 'success' ? (
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
@@ -168,7 +167,7 @@ export default function RfqDetails({ profile }) {
               Merchant Onboarding — Application #{rfq.applicationId}
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Central Bank of India | Neo Banking & Emerging Technologies Department
+              Central Bank of India | Neo Banking & Emerging Technology Department
             </p>
           </div>
 

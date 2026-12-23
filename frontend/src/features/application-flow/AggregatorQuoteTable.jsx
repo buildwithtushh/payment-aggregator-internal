@@ -58,6 +58,7 @@ import {
   CostBenefitAnalysisView,
   WaiverForwardDialog
 } from '&src/features/application-flow/AggregatorQuote';
+import { getSecureRawItem } from '&src/utils/secureStorage';
 
 const AggregatorQuoteTable = ({ customerDetails }) => {
   const { errorNotification, successNotification } = useStatusWiseAlert();
@@ -107,7 +108,7 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
   const [emailManagerName, setEmailManagerName] = useState("Shraddha Saxena");
   const [emailManagerDesig, setEmailManagerDesig] = useState("Manager");
   const [emailManagerDept, setEmailManagerDept] = useState(
-    "Neo Banking & Emerging Technologies"
+    "Neo Banking & Emerging Technology"
   );
   const [emailManagerOffice, setEmailManagerOffice] = useState("Central Office");
   const [emailManagerPhone, setEmailManagerPhone] = useState("022-49197333");
@@ -697,8 +698,8 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
 
       const totals = calculateTotals(calculatedRows);
       const userId =
-        sessionStorage.getItem("userId") ||
-        sessionStorage.getItem("user_id") ||
+        getSecureRawItem("userId") ||
+        getSecureRawItem("user_id") ||
         1;
       const isWaived = selectedWaiverChoice === "NO";
 
@@ -905,7 +906,7 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
     setEmailSubmissionTo("smit1dptb@centralbank.bank.in");
     setEmailManagerName("Shraddha Saxena");
     setEmailManagerDesig("Manager");
-    setEmailManagerDept("Neo Banking & Emerging Technologies");
+    setEmailManagerDept("Neo Banking & Emerging Technology");
     setEmailManagerOffice("Central Office");
     setEmailManagerPhone("022-49197333");
 
@@ -1371,15 +1372,15 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
                           viewMode === "notSubmitted"
                             ? "#b45309"
                             : viewMode === "aggregator"
-                            ? "#334155"
-                            : "#0E4F8D",
+                              ? "#334155"
+                              : "#0E4F8D",
                         color: "#ffffff !important",
                         boxShadow:
                           viewMode === "notSubmitted"
                             ? "0 2px 6px rgba(180, 83, 9, 0.28)"
                             : viewMode === "aggregator"
-                            ? "0 2px 6px rgba(51, 65, 85, 0.25)"
-                            : "0 2px 6px rgba(14, 79, 141, 0.25)"
+                              ? "0 2px 6px rgba(51, 65, 85, 0.25)"
+                              : "0 2px 6px rgba(14, 79, 141, 0.25)"
                       }
                     }
                   }}
@@ -1471,19 +1472,19 @@ const AggregatorQuoteTable = ({ customerDetails }) => {
                       finalApprovedTab === "finalized"
                         ? "#16a34a"
                         : finalApprovedTab === "notSubmitted"
-                        ? "#b45309"
-                        : finalApprovedTab === "viewAll"
-                        ? "#334155"
-                        : "#0E4F8D",
+                          ? "#b45309"
+                          : finalApprovedTab === "viewAll"
+                            ? "#334155"
+                            : "#0E4F8D",
                     color: "#ffffff !important",
                     boxShadow:
                       finalApprovedTab === "finalized"
                         ? "0 2px 6px rgba(22, 163, 74, 0.28)"
                         : finalApprovedTab === "notSubmitted"
-                        ? "0 2px 6px rgba(180, 83, 9, 0.28)"
-                        : finalApprovedTab === "viewAll"
-                        ? "0 2px 6px rgba(51, 65, 85, 0.25)"
-                        : "0 2px 6px rgba(14, 79, 141, 0.25)"
+                          ? "0 2px 6px rgba(180, 83, 9, 0.28)"
+                          : finalApprovedTab === "viewAll"
+                            ? "0 2px 6px rgba(51, 65, 85, 0.25)"
+                            : "0 2px 6px rgba(14, 79, 141, 0.25)"
                   }
                 }
               }}

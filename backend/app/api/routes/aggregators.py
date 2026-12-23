@@ -96,29 +96,6 @@ def get_specific_aggregator_audit_logs(
     ).order_by(AggregatorAuditLogInDB.createdAt.desc()).all()
 
 
-def mask_email_str(email: Optional[str]) -> Optional[str]:
-    """Masks an email address for non-admin view, e.g. 'contact@razorpay.com' -> 'c****t@razorpay.com'."""
-    if not email or "@" not in str(email):
-        return email
-    parts = str(email).split("@", 1)
-    user_part, domain_part = parts[0], parts[1]
-    if len(user_part) <= 2:
-        masked_user = user_part[0] + "*"
-    else:
-        masked_user = user_part[0] + "*" * (len(user_part) - 2) + user_part[-1]
-    return f"{masked_user}@{domain_part}"
-
-
-def mask_phone_str(phone: Optional[Any]) -> Optional[str]:
-    """Masks a phone number for non-admin view, e.g. '9876543210' -> '98******10'."""
-    if not phone:
-        return None
-    phone_str = str(phone).strip()
-    if len(phone_str) <= 4:
-        return "*" * len(phone_str)
-    return phone_str[:2] + "*" * (len(phone_str) - 4) + phone_str[-2:]
-
-
 def serialize_aggregator(agg: ManageAggregatorInDB, is_admin: bool = False) -> dict:
     """Serializes aggregator model with plain unmasked contact information."""
     return {

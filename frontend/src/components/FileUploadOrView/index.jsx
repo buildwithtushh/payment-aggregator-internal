@@ -28,6 +28,7 @@ import { isBO, isRO, isZO } from "&src/constants/PaymentAggregratorConstant";
 import applicationServices from "&src/services/applications";
 import FullScreenLoader from '&src/components/feedback/FullScreenLoader';
 import useStatusWiseAlert from "&src/components/feedback/ToastNotifications/useStatusWiseAlert";
+import { getSecureRawItem } from '&src/utils/secureStorage';
 
 const FileUploadOrView = ({
   appId,
@@ -71,7 +72,7 @@ const FileUploadOrView = ({
   }, [value]);
 
   const canCurrentUserManage = () => {
-    const rawRole = (sessionStorage.getItem('role') || 'CO').toUpperCase().trim();
+    const rawRole = (getSecureRawItem('role') || 'CO').toUpperCase().trim();
     if (rawRole === 'CO' || rawRole === 'ADMIN') return true;
     if (rawRole === 'BO' && allowBRFiles.includes(name)) return true;
     if (rawRole === 'RO' && allowROFiles.includes(name)) return true;
